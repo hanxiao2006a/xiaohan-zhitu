@@ -1,0 +1,1790 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>晓寒制图 v1.0.0 · HTML CAD</title>
+<style>
+:root{
+  --accent:#2f9e6e; --accent2:#57c98b; --bg:#171a1f; --panel:#22262e; --panel2:#2a2f39;
+  --line:#3a404d; --txt:#e8ebf0; --dim:#9aa3b2; --canvas:#101318; --grid:#232833;
+  --danger:#e5534b; --warn:#e8a13a; --radius:10px;
+  --bottom-pad:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:36px;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:5px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}
+button:hover{border-color:var(--accent)}
+button:active{transform:translateY(1px)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button .ic{font-size:16px;line-height:1;font-family:Georgia,serif}
+button .lb{font-size:11px;white-space:nowrap}
+button:disabled{opacity:.4;cursor:default}
+input,select,textarea{background:#14171c;border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-height:36px;width:100%}
+input[type=color]{padding:2px;height:36px}
+input[type=range]{padding:0}
+label{font-size:12px;color:var(--dim);display:block;margin:0 0 3px}
+#app{display:flex;flex-direction:column;height:100dvh;padding-bottom:var(--bottom-pad)}
+/* 顶部功能区 */
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:6px 8px;display:flex;gap:8px;align-items:stretch}
+#brand{display:flex;flex-direction:column;justify-content:center;padding:0 4px;min-width:104px}
+#brand b{font-size:18px;letter-spacing:1px}
+#brand span{font-size:11px;color:var(--dim)}
+#brand i{font-style:normal;color:var(--accent2);font-weight:700}
+.ribbon{flex:1;display:grid;grid-template-columns:repeat(14,1fr);gap:5px}
+.ribbon button{min-height:46px}
+/* 主区域 */
+#main{flex:1;display:flex;min-height:0;position:relative}
+#tools{width:132px;background:var(--panel);border-right:1px solid var(--line);padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start;overflow-y:auto}
+#tools h3,#panel h3{grid-column:1/-1;margin:4px 2px 1px;font-size:12px;color:var(--dim);font-weight:600}
+#stage{flex:1;display:flex;flex-direction:column;min-width:0}
+#opts{background:var(--panel);border-bottom:1px solid var(--line);padding:5px 8px;display:grid;grid-template-columns:repeat(8,1fr);gap:6px;align-items:end}
+#opts .cell{min-width:0}
+#cvwrap{flex:1;position:relative;min-height:0;background:var(--canvas)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
+#coord{position:absolute;left:8px;top:8px;background:rgba(20,23,28,.85);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-family:Consolas,monospace;font-size:12px;pointer-events:none}
+#snapTag{position:absolute;right:8px;top:8px;background:var(--accent);color:#fff;border-radius:8px;padding:3px 9px;font-size:12px;display:none;pointer-events:none}
+#zoomBtns{position:absolute;right:8px;bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:5px;width:118px}
+#scrollBtns{position:absolute;left:8px;bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:5px;width:118px}
+/* 右侧面板 */
+#panel{width:292px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:6px 6px 0}
+#tabs button{min-height:38px;font-size:13px}
+.tabpage{flex:1;overflow-y:auto;padding:8px;display:none}
+.tabpage.on{display:block}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.row4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mt{margin-top:8px}
+.hint{font-size:12px;color:var(--dim)}
+.layerRow{display:grid;grid-template-columns:26px 1fr 30px 34px 34px 30px;gap:4px;align-items:center;padding:5px 4px;border:1px solid var(--line);border-radius:8px;margin-bottom:5px;background:var(--panel2)}
+.layerRow.cur{border-color:var(--accent)}
+.layerRow .nm{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layerRow button{min-height:32px;padding:2px;font-size:13px}
+.layerRow input[type=color]{height:30px;min-height:30px;padding:1px}
+.propGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#aiLog{background:#14171c;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12.5px;min-height:74px;max-height:220px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.chips button{font-size:12px;min-height:34px}
+.themeGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.themeGrid button{min-height:38px;border-radius:9px;color:#fff;font-size:11px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+/* 底部命令栏 */
+footer{background:var(--panel);border-top:1px solid var(--line);padding:6px 8px}
+#cmdRow{display:flex;gap:6px;align-items:center}
+#prompt{font-size:13px;color:var(--accent2);white-space:nowrap;max-width:38%;overflow:hidden;text-overflow:ellipsis}
+#cmd{flex:1;font-family:Consolas,monospace}
+#cmdRow button{flex-direction:row;padding:5px 14px}
+#statusRow{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:5px}
+#statusRow button{min-height:34px;font-size:12.5px;flex-direction:row}
+#statusRow .stat{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--dim);border:1px dashed var(--line);border-radius:8px;padding:2px}
+/* 弹窗 */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal.on{display:flex}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;max-height:88dvh;overflow-y:auto;padding:16px}
+.sheet h2{margin:0 0 8px;font-size:18px}
+.sheet h4{margin:14px 0 5px;color:var(--accent2)}
+.sheet table{width:100%;border-collapse:collapse;font-size:13px}
+.sheet td,.sheet th{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.sheet th{background:var(--panel2)}
+.shareGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.shareGrid button{min-height:48px}
+#printImg{width:100%;background:#fff;border-radius:8px}
+#toast{position:fixed;left:50%;bottom:calc(96px + var(--bottom-pad));transform:translateX(-50%);background:#0d0f12;border:1px solid var(--accent);color:#fff;border-radius:10px;padding:9px 16px;z-index:80;display:none;max-width:92vw;text-align:center;font-size:13.5px}
+.kbd{font-family:Consolas,monospace;background:#14171c;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+/* 手机 / 折叠屏 */
+.ribbon{min-width:0}.ribbon button{min-width:0;overflow:hidden}
+button .lb{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#main{overflow:hidden}
+@media (max-width:900px){
+  header{flex-direction:column;gap:4px;padding:5px 6px}
+  #brand{min-width:0;flex-direction:row;align-items:baseline;gap:8px}
+  #brand b{font-size:16px}#brand span{display:inline;font-size:11px}
+  .ribbon{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .ribbon button{min-height:38px;padding:3px 1px}
+  .ribbon button .lb{font-size:10.5px}
+  #main{flex-direction:column}
+  #stage{flex:1;min-height:0}
+  #tools{order:2;width:auto;border-right:none;border-top:1px solid var(--line);grid-template-columns:repeat(6,minmax(0,1fr));max-height:134px;padding:5px}
+  #tools button{min-height:42px;padding:3px 1px}
+  #tools button .ic{font-size:14px}
+  #tools button .lb{font-size:10.5px;line-height:1.25}
+  #tools h3{display:none}
+  #opts{grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 6px;gap:4px}
+  #opts label{font-size:10.5px;margin-bottom:1px}
+  #opts input,#opts select{min-height:30px;padding:3px 6px;font-size:13px}
+  #zoomBtns,#scrollBtns{width:96px}
+  #zoomBtns button,#scrollBtns button{min-height:34px}
+  #panel{position:absolute;right:0;top:0;bottom:0;width:min(320px,88vw);z-index:30;display:none;box-shadow:-8px 0 24px rgba(0,0,0,.45)}
+  #panel.open{display:flex}
+  #statusRow{grid-template-columns:repeat(4,1fr)}
+  #prompt{max-width:34%;font-size:12px}
+  .shareGrid{grid-template-columns:repeat(3,1fr)}
+}
+@media (min-width:901px) and (max-width:1250px){ /* 二折叠展开 / 小平板 */
+  .ribbon{grid-template-columns:repeat(10,1fr)}
+  #panel{width:256px}#tools{width:118px}
+}
+@media print{
+  body{overflow:visible}header,#tools,#panel,footer,#opts,#zoomBtns,#scrollBtns,#coord{display:none!important}
+  #cvwrap{position:static;height:96vh}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div id="brand"><b>晓寒<i>制图</i></b><span>HTML CAD v1.0.0 · 自研实现</span></div>
+  <nav class="ribbon" id="ribbon"></nav>
+</header>
+<div id="main">
+  <aside id="tools"></aside>
+  <section id="stage">
+    <div id="opts">
+      <div class="cell"><label>当前颜色</label><input type="color" id="optColor" value="#e8ebf0"></div>
+      <div class="cell"><label>线宽</label><select id="optWidth"><option value="1">细 1</option><option value="2" selected>中 2</option><option value="3">粗 3</option><option value="5">特粗 5</option></select></div>
+      <div class="cell"><label>多边形边数</label><input type="number" id="optSides" value="6" min="3" max="64"></div>
+      <div class="cell"><label>矩形圆角</label><input type="number" id="optFillet" value="0" min="0"></div>
+      <div class="cell"><label>填充图案</label><select id="optPattern"><option value="diag">斜线</option><option value="cross">交叉</option><option value="grid">网格</option><option value="dot">圆点</option><option value="solid">实心</option></select></div>
+      <div class="cell"><label>填充间距</label><input type="number" id="optSpacing" value="8" min="2"></div>
+      <div class="cell"><label>文字内容</label><input type="text" id="optText" value="晓寒制图"></div>
+      <div class="cell"><label>字高</label><input type="number" id="optTextSize" value="12" min="2"></div>
+    </div>
+    <div id="cvwrap">
+      <canvas id="cv"></canvas>
+      <div id="coord">X 0.0 , Y 0.0</div>
+      <div id="snapTag"></div>
+      <div id="scrollBtns"><button id="btnUp" title="面板上滑"><span class="ic">↑</span><span class="lb">上滑</span></button><button id="btnDown" title="面板下滑"><span class="ic">↓</span><span class="lb">下滑</span></button></div>
+      <div id="zoomBtns"><button id="btnZoomIn"><span class="ic">＋</span><span class="lb">放大</span></button><button id="btnZoomOut"><span class="ic">－</span><span class="lb">缩小</span></button></div>
+    </div>
+  </section>
+  <aside id="panel">
+    <div id="tabs">
+      <button data-tab="layers" class="on">图层</button><button data-tab="props">特性</button><button data-tab="ai">AI助手</button><button data-tab="more">主题/分享</button>
+    </div>
+    <div class="tabpage on" id="tab-layers">
+      <h3>图层管理</h3>
+      <div id="layerList"></div>
+      <div class="row2 mt"><button id="btnAddLayer">＋ 新建图层</button><button id="btnAllOn">全部显示</button></div>
+      <p class="hint mt">点图层名设为当前层（新图形画在此层）；👁 开关显示，🔒 锁定后不可选改；颜色点可改层色。图层随工程/DXF 一起保存。</p>
+      <h3>图形统计</h3><div id="stats" class="hint">—</div>
+    </div>
+    <div class="tabpage" id="tab-props">
+      <h3>特性面板</h3>
+      <div id="propsBody"><p class="hint">未选中图形。用「选择」工具点选，或框选（拖动）多选；Shift 加选。</p></div>
+    </div>
+    <div class="tabpage" id="tab-ai">
+      <h3>AI 绘图助手（本地解析，免 Key）</h3>
+      <textarea id="aiInput" rows="3" placeholder="例：画一个100x50矩形带圆角10，再画一个直径40的圆"></textarea>
+      <div class="row2 mt"><button id="btnAiGen" class="on">✦ AI 生成图形</button><button id="btnAiClear">清空输入</button></div>
+      <div class="chips mt" id="aiChips"></div>
+      <h3>AI 识图描图</h3>
+      <p class="hint">上传线稿/标志/图纸图片，本地提取轮廓转成可编辑线条（照片请先调阈值，复杂照片效果有限，如实说明）。</p>
+      <input type="file" id="aiImgFile" accept="image/*">
+      <label class="mt">二值化阈值 <span id="aiThVal">160</span>（越小保留越少）</label>
+      <input type="range" id="aiTh" min="40" max="240" value="160">
+      <div class="row2"><div><label>描图宽度(单位)</label><input type="number" id="aiImgW" value="200" min="20"></div>
+      <div><label>&nbsp;</label><button id="btnAiTrace" style="width:100%">描图转线条</button></div></div>
+      <h3>AI 标注与优化</h3>
+      <div class="row2"><button id="btnAiDim">AI 补全标注</button><button id="btnAiOpt">AI 优化建议</button></div>
+      <div class="row2 mt"><button id="btnAiFix">一键清理重复/碎线</button><button id="btnAiCenter">图形居中到原点</button></div>
+      <h3>大模型 API（可选，自备 Key）</h3>
+      <p class="hint">默认本地规则解析已可用。填自己的 Key 可让大模型理解更复杂的描述；Key 只存本页内存，不上传本站。浏览器跨域限制可能导致调用失败，失败会明说。</p>
+      <label>接口地址（OpenAI 兼容）</label><input id="llmUrl" value="https://api.deepseek.com/chat/completions">
+      <label class="mt">模型名</label><input id="llmModel" value="deepseek-chat">
+      <label class="mt">API Key</label><input id="llmKey" type="password" placeholder="sk-…（自备）">
+      <button id="btnLlm" class="mt" style="width:100%">用大模型生成</button>
+      <h3>AI 记录</h3><div id="aiLog">AI 助手就绪。说一句想画什么，或点上面的示例。</div>
+    </div>
+    <div class="tabpage" id="tab-more">
+      <h3>12 色主题</h3><div class="themeGrid" id="themeGrid"></div>
+      <h3>一键分享（13 平台）</h3>
+      <p class="hint">分享的是图纸文字说明；图片请先导出 PNG 再附上发送。</p>
+      <div class="shareGrid" id="shareGrid"></div>
+      <div class="row2 mt"><button id="btnCopyShare">复制分享文案</button><button id="btnSysShare">系统分享</button></div>
+      <h3>关于</h3>
+      <p class="hint">晓寒制图 v1.0.0：参考主流 CAD 的功能布局与操作习惯自研实现，未复制任何厂商商标、图标与界面素材。名字暂定「晓寒制图」，可改。</p>
+      <div class="row2"><button id="btnHelp2">帮助/快捷键</button><button id="btnContact2">联系作者</button></div>
+    </div>
+  </aside>
+</div>
+<footer>
+  <div id="cmdRow"><span id="prompt">命令：</span><input id="cmd" placeholder="输入命令 L / C / REC… 或坐标 100,50 / @50,0 / @100&lt;45，回车执行" autocomplete="off"><button id="btnCmdGo">执行</button></div>
+  <div id="statusRow"></div>
+</footer>
+</div>
+
+<div class="modal" id="helpModal"><div class="sheet">
+  <h2>帮助 · 快捷键 · 命令表</h2>
+  <div id="helpBody"></div>
+  <div class="row2 mt"><button data-close="helpModal">关闭</button><button id="btnContact3">联系作者 QQ 710013903</button></div>
+</div></div>
+<div class="modal" id="devModal"><div class="sheet">
+  <h2>开发者文档</h2><div id="devBody"></div>
+  <div class="row2 mt"><button data-close="devModal">关闭</button><button id="btnExportDev">导出本文档 TXT</button></div>
+</div></div>
+<div class="modal" id="printModal"><div class="sheet">
+  <h2>打印预览</h2><img id="printImg" alt="打印预览图">
+  <p class="hint mt">预览为白底黑线图纸。点「下载打印图」保存 PNG 后打印，或在浏览器菜单里选打印本页。</p>
+  <div class="row2 mt"><button data-close="printModal">关闭</button><button id="btnPrintDl">下载打印图 PNG</button></div>
+</div></div>
+<div id="toast"></div>
+<input type="file" id="fileOpen" accept=".json,application/json" hidden>
+<input type="file" id="fileDxf" accept=".dxf" hidden>
+<script>
+"use strict";
+/* ============ 晓寒制图 v1.0.0 核心（几何/文件/AI解析，可独立冒烟） ============ */
+var XH = (function(){
+var uid = 1;
+function nid(){ return uid++; }
+var state = {
+  entities: [], layers: [], curLayer: "0", sel: [],
+  view: {scale:2.2, ox:0, oy:0},
+  snapOn:true, ortho:false, polar:false, gridOn:true, gridSnap:false,
+  tool:"select", temp:[], mouse:{x:0,y:0}, snapPt:null, snapKind:"",
+  undoStack:[], redoStack:[], theme:0
+};
+var LAYER_COLORS = ["#e8ebf0","#e5534b","#3a9be8","#57c98b","#e8a13a","#b07fe8","#e87fb0","#4fd8d0"];
+function defLayers(){ return [
+  {name:"0",color:"#e8ebf0",on:true,lock:false},
+  {name:"轮廓",color:"#57c98b",on:true,lock:false},
+  {name:"中心线",color:"#e5534b",on:true,lock:false},
+  {name:"标注",color:"#e8a13a",on:true,lock:false},
+  {name:"填充",color:"#3a9be8",on:true,lock:false},
+  {name:"文字",color:"#b07fe8",on:true,lock:false}
+];}
+state.layers = defLayers(); state.curLayer = "轮廓";
+function layerOf(name){ for(var i=0;i<state.layers.length;i++) if(state.layers[i].name===name) return state.layers[i]; return null; }
+function ensureLayer(name,color){ var l=layerOf(name); if(!l){ l={name:name,color:color||"#e8ebf0",on:true,lock:false}; state.layers.push(l);} return l; }
+function addEnt(e){ e.id=nid(); if(!e.layer)e.layer=state.curLayer; if(!e.width)e.width=2;
+  if(!e.color){ var l=layerOf(e.layer); e.color=l?l.color:"#e8ebf0"; }
+  state.entities.push(e); return e; }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function snapshot(){ state.undoStack.push(JSON.stringify({e:state.entities,l:state.layers,c:state.curLayer}));
+  if(state.undoStack.length>120) state.undoStack.shift(); state.redoStack.length=0; }
+function restore(s){ var d=JSON.parse(s); state.entities=d.e; state.layers=d.l; state.curLayer=d.c; state.sel=[]; }
+function undo(){ if(!state.undoStack.length) return false;
+  state.redoStack.push(JSON.stringify({e:state.entities,l:state.layers,c:state.curLayer}));
+  restore(state.undoStack.pop()); return true; }
+function redo(){ if(!state.redoStack.length) return false;
+  state.undoStack.push(JSON.stringify({e:state.entities,l:state.layers,c:state.curLayer}));
+  restore(state.redoStack.pop()); return true; }
+/* ---- 几何工具 ---- */
+function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+function ang(a,b){ return Math.atan2(b.y-a.y,b.x-a.x); }
+function pt(x,y){ return {x:x,y:y}; }
+function arcPts(e,n){ n=n||48; var a1=e.a1,a2=e.a2; while(a2<a1)a2+=Math.PI*2; var out=[];
+  for(var i=0;i<=n;i++){ var a=a1+(a2-a1)*i/n; out.push(pt(e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a))); } return out; }
+function ellipsePts(e,n){ n=n||64; var out=[],c=Math.cos(e.rot||0),s=Math.sin(e.rot||0);
+  for(var i=0;i<=n;i++){ var t=i/n*Math.PI*2,x=e.rx*Math.cos(t),y=e.ry*Math.sin(t);
+    out.push(pt(e.cx+x*c-y*s,e.cy+x*s+y*c)); } return out; }
+function splinePts(pts,n){ if(pts.length<3) return pts.slice(); n=n||Math.max(24,pts.length*12); var out=[];
+  var p=[pts[0]].concat(pts,[pts[pts.length-1]]);
+  for(var i=1;i<p.length-2;i++){ var p0=p[i-1],p1=p[i],p2=p[i+1],p3=p[i+2];
+    var seg=Math.ceil(n/(pts.length-1));
+    for(var j=0;j<seg;j++){ var t=j/seg,t2=t*t,t3=t2*t;
+      out.push(pt(0.5*((2*p1.x)+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3),
+                  0.5*((2*p1.y)+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3))); } }
+  out.push(pts[pts.length-1]); return out; }
+function rectCorners(e){ var x=Math.min(e.x,e.x+e.w),y=Math.min(e.y,e.y+e.h),w=Math.abs(e.w),h=Math.abs(e.h);
+  return [pt(x,y),pt(x+w,y),pt(x+w,y+h),pt(x,y+h)]; }
+function polyCorners(e){ var out=[]; for(var i=0;i<e.n;i++){ var a=(e.rot||0)+i/e.n*Math.PI*2;
+  out.push(pt(e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a))); } return out; }
+function outlinePts(e){ switch(e.type){
+  case "line": return [pt(e.x1,e.y1),pt(e.x2,e.y2)];
+  case "polyline": case "hatch": return e.pts;
+  case "spline": return splinePts(e.pts);
+  case "rect": return rectCorners(e);
+  case "polygon": return polyCorners(e);
+  case "arc": return arcPts(e);
+  case "ellipse": return ellipsePts(e);
+  case "circle": return ellipsePts({cx:e.cx,cy:e.cy,rx:e.r,ry:e.r,rot:0});
+  default: return []; } }
+function isClosed(e){ return e.type==="circle"||e.type==="ellipse"||e.type==="rect"||e.type==="polygon"||e.type==="hatch"||(e.type==="polyline"&&e.closed); }
+function segmentsOf(e){ var pts=outlinePts(e),segs=[];
+  for(var i=0;i<pts.length-1;i++) segs.push([pts[i],pts[i+1]]);
+  if(isClosed(e)&&pts.length>2&&e.type!=="circle"&&e.type!=="ellipse") segs.push([pts[pts.length-1],pts[0]]);
+  return segs; }
+function bbox(e){ var pts=outlinePts(e);
+  if(e.type==="point") pts=[pt(e.x,e.y)];
+  if(e.type==="text") pts=[pt(e.x,e.y),pt(e.x+(e.text||"").length*(e.size||12)*0.62,e.y+(e.size||12))];
+  if(e.type==="dim") pts=dimPts(e);
+  if(!pts.length) return null;
+  var x1=1e18,y1=1e18,x2=-1e18,y2=-1e18;
+  pts.forEach(function(p){ x1=Math.min(x1,p.x);y1=Math.min(y1,p.y);x2=Math.max(x2,p.x);y2=Math.max(y2,p.y); });
+  return {x1:x1,y1:y1,x2:x2,y2:y2}; }
+function allBBox(){ var r=null; state.entities.forEach(function(e){ var b=bbox(e); if(!b)return;
+  if(!r)r=b; else { r.x1=Math.min(r.x1,b.x1);r.y1=Math.min(r.y1,b.y1);r.x2=Math.max(r.x2,b.x2);r.y2=Math.max(r.y2,b.y2);} }); return r; }
+function dimText(e){ if(e.kind==="linear") return dist(pt(e.x1,e.y1),pt(e.x2,e.y2)).toFixed(1);
+  if(e.kind==="radius") return "R"+e.r.toFixed(1);
+  if(e.kind==="diameter") return "⌀"+(e.r*2).toFixed(1);
+  if(e.kind==="angular"){ var a=Math.abs(ang(pt(e.cx,e.cy),pt(e.x2,e.y2))-ang(pt(e.cx,e.cy),pt(e.x1,e.y1)));
+    while(a>Math.PI)a=Math.PI*2-a; return (a*180/Math.PI).toFixed(1)+"°"; } return ""; }
+function dimPts(e){ if(e.kind==="linear"){ var dx=e.x2-e.x1,dy=e.y2-e.y1,L=Math.hypot(dx,dy)||1;
+    var nx=-dy/L*(e.off||18),ny=dx/L*(e.off||18);
+    return [pt(e.x1,e.y1),pt(e.x2,e.y2),pt(e.x1+nx,e.y1+ny),pt(e.x2+nx,e.y2+ny)]; }
+  if(e.kind==="radius"||e.kind==="diameter"){ var a=e.ang||0.6;
+    return [pt(e.cx,e.cy),pt(e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a)),
+            pt(e.cx-e.r*Math.cos(a),e.cy-e.r*Math.sin(a))]; }
+  return [pt(e.cx,e.cy),pt(e.x1,e.y1),pt(e.x2,e.y2)]; }
+function distSeg(p,a,b){ var dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;
+  var t=L2?((p.x-a.x)*dx+(p.y-a.y)*dy)/L2:0; t=Math.max(0,Math.min(1,t));
+  return {d:Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy)),t:t,foot:pt(a.x+t*dx,a.y+t*dy)}; }
+function distEnt(e,p){ if(e.type==="point") return dist(p,e);
+  if(e.type==="text"){ var b=bbox(e); return (p.x>=b.x1-2&&p.x<=b.x2+2&&p.y>=b.y1-2&&p.y<=b.y2+2)?0:1e9; }
+  if(e.type==="circle") return Math.abs(dist(p,pt(e.cx,e.cy))-e.r);
+  if(e.type==="dim"){ var pts=dimPts(e),m=1e9;
+    for(var i=0;i<pts.length-1;i++) m=Math.min(m,distSeg(p,pts[i],pts[i+1]).d); return m; }
+  var segs=segmentsOf(e),m2=1e9;
+  if(e.type==="hatch"&&pointInPoly(p,e.pts)) return 0;
+  segs.forEach(function(s){ m2=Math.min(m2,distSeg(p,s[0],s[1]).d); }); return m2; }
+function pointInPoly(p,pts){ var inside=false;
+  for(var i=0,j=pts.length-1;i<pts.length;j=i++){ var a=pts[i],b=pts[j];
+    if(((a.y>p.y)!==(b.y>p.y))&&(p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)) inside=!inside; } return inside; }
+function pick(p,tol){ var best=null,bd=tol;
+  state.entities.forEach(function(e){ var l=layerOf(e.layer); if(l&&(!l.on||l.lock))return;
+    var d=distEnt(e,p); if(d<bd){bd=d;best=e;} }); return best; }
+/* 交点 */
+function segSeg(a,b,c,d){ var r=pt(b.x-a.x,b.y-a.y),s=pt(d.x-c.x,d.y-c.y);
+  var den=r.x*s.y-r.y*s.x; if(Math.abs(den)<1e-12)return null;
+  var t=((c.x-a.x)*s.y-(c.y-a.y)*s.x)/den,u=((c.x-a.x)*r.y-(c.y-a.y)*r.x)/den;
+  if(t>=-1e-9&&t<=1+1e-9&&u>=-1e-9&&u<=1+1e-9) return pt(a.x+t*r.x,a.y+t*r.y); return null; }
+function segCircle(a,b,c,r){ var dx=b.x-a.x,dy=b.y-a.y,fx=a.x-c.x,fy=a.y-c.y;
+  var A=dx*dx+dy*dy,B=2*(fx*dx+fy*dy),C=fx*fx+fy*fy-r*r,disc=B*B-4*A*C,out=[];
+  if(disc<0||A===0)return out; disc=Math.sqrt(disc);
+  [(-B-disc)/(2*A),(-B+disc)/(2*A)].forEach(function(t){ if(t>=0&&t<=1)out.push(pt(a.x+t*dx,a.y+t*dy)); }); return out; }
+function circleCircle(c1,r1,c2,r2){ var d=dist(c1,c2); if(d>r1+r2||d<Math.abs(r1-r2)||d===0)return [];
+  var a=(r1*r1-r2*r2+d*d)/(2*d),h=Math.sqrt(Math.max(0,r1*r1-a*a));
+  var xm=c1.x+a*(c2.x-c1.x)/d,ym=c1.y+a*(c2.y-c1.y)/d;
+  return [pt(xm+h*(c2.y-c1.y)/d,ym-h*(c2.x-c1.x)/d),pt(xm-h*(c2.y-c1.y)/d,ym+h*(c2.x-c1.x)/d)]; }
+function intersections(e1,e2){ var out=[];
+  var c1=(e1.type==="circle")?e1:null,c2=(e2.type==="circle")?e2:null;
+  if(c1&&c2) return circleCircle(pt(c1.cx,c1.cy),c1.r,pt(c2.cx,c2.cy),c2.r);
+  if(c1){ segmentsOf(e2).forEach(function(s){ out=out.concat(segCircle(s[0],s[1],pt(c1.cx,c1.cy),c1.r)); }); return out; }
+  if(c2){ segmentsOf(e1).forEach(function(s){ out=out.concat(segCircle(s[0],s[1],pt(c2.cx,c2.cy),c2.r)); }); return out; }
+  segmentsOf(e1).forEach(function(s1){ segmentsOf(e2).forEach(function(s2){
+    var p=segSeg(s1[0],s1[1],s2[0],s2[1]); if(p)out.push(p); }); });
+  return out; }
+/* 捕捉 */
+function snapPoints(p,fromPt,tol){ if(!state.snapOn) return null;
+  var cand=[];
+  var vis=state.entities.filter(function(e){ var l=layerOf(e.layer); return !l||l.on; });
+  vis.forEach(function(e){
+    if(e.type==="line"){ cand.push({p:pt(e.x1,e.y1),k:"端点"});cand.push({p:pt(e.x2,e.y2),k:"端点"});
+      cand.push({p:pt((e.x1+e.x2)/2,(e.y1+e.y2)/2),k:"中点"});
+      if(fromPt){ var f=distSeg(fromPt,pt(e.x1,e.y1),pt(e.x2,e.y2));
+        if(f.t>0.001&&f.t<0.999)cand.push({p:f.foot,k:"垂足"}); } }
+    else if(e.type==="circle"||e.type==="arc"||e.type==="ellipse"||e.type==="polygon"){
+      cand.push({p:pt(e.cx,e.cy),k:"圆心"});
+      if(e.type==="arc"){ var ap=arcPts(e,2); cand.push({p:ap[0],k:"端点"});cand.push({p:ap[ap.length-1],k:"端点"}); }
+      if(e.type==="polygon") polyCorners(e).forEach(function(q){cand.push({p:q,k:"端点"});}); }
+    else if(e.type==="rect") rectCorners(e).forEach(function(q){cand.push({p:q,k:"端点"});});
+    else if(e.type==="polyline"||e.type==="spline"||e.type==="hatch")
+      e.pts.forEach(function(q){cand.push({p:q,k:"端点"});});
+    else if(e.type==="point") cand.push({p:pt(e.x,e.y),k:"节点"});
+  });
+  for(var i=0;i<vis.length;i++)for(var j=i+1;j<vis.length;j++){
+    if(dist(p,pt((bbox(vis[i])||{x1:0,x2:0}).x1,0))>1e9)continue;
+    intersections(vis[i],vis[j]).forEach(function(q){ if(dist(p,q)<tol*2)cand.push({p:q,k:"交点"}); }); }
+  var best=null,bd=tol;
+  cand.forEach(function(c){ var d=dist(p,c.p); if(d<bd){bd=d;best=c;} });
+  return best; }
+/* 变换 */
+function transformEnt(e,fn,scaleF,mirror){ var s=scaleF||1;
+  function T(x,y){ return fn(pt(x,y)); }
+  switch(e.type){
+    case "line": var a=T(e.x1,e.y1),b=T(e.x2,e.y2); e.x1=a.x;e.y1=a.y;e.x2=b.x;e.y2=b.y; break;
+    case "polyline": case "spline": case "hatch": e.pts=e.pts.map(function(p){return fn(p);}); break;
+    case "point": case "text": var q=T(e.x,e.y); e.x=q.x;e.y=q.y; if(e.size)e.size*=s; break;
+    case "circle": var c=T(e.cx,e.cy); e.cx=c.x;e.cy=c.y;e.r*=s; break;
+    case "arc": var c2=T(e.cx,e.cy); var p1=T(e.cx+e.r*Math.cos(e.a1),e.cy+e.r*Math.sin(e.a1));
+      var p2=T(e.cx+e.r*Math.cos(e.a2),e.cy+e.r*Math.sin(e.a2));
+      e.cx=c2.x;e.cy=c2.y;e.r*=s;
+      if(mirror){ e.a1=Math.atan2(p2.y-c2.y,p2.x-c2.x); e.a2=Math.atan2(p1.y-c2.y,p1.x-c2.x); }
+      else { e.a1=Math.atan2(p1.y-c2.y,p1.x-c2.x); e.a2=Math.atan2(p2.y-c2.y,p2.x-c2.x); } break;
+    case "ellipse": var c3=T(e.cx,e.cy); e.cx=c3.x;e.cy=c3.y;e.rx*=s;e.ry*=s;
+      var dir=T(e.cx+Math.cos(e.rot||0),e.cy+Math.sin(e.rot||0));
+      e.rot=Math.atan2(dir.y-c3.y,dir.x-c3.x); break;
+    case "polygon": var c4=T(e.cx,e.cy); var v=T(e.cx+e.r*Math.cos(e.rot||0),e.cy+e.r*Math.sin(e.rot||0));
+      e.cx=c4.x;e.cy=c4.y;e.r*=s;e.rot=Math.atan2(v.y-c4.y,v.x-c4.x); break;
+    case "rect": var cs=rectCorners(e).map(fn);
+      var axis=cs.every(function(p2){ return Math.abs(p2.x-cs[0].x)<1e-6||Math.abs(p2.y-cs[0].y)<1e-6; });
+      if(axis){ var xs=cs.map(function(p2){return p2.x;}),ys=cs.map(function(p2){return p2.y;});
+        e.x=Math.min.apply(null,xs);e.y=Math.min.apply(null,ys);
+        e.w=Math.max.apply(null,xs)-e.x;e.h=Math.max.apply(null,ys)-e.y; if(e.rad)e.rad*=s; }
+      else { e.type="polyline";e.pts=cs;e.closed=true;delete e.x;delete e.y;delete e.w;delete e.h;delete e.rad; } break;
+    case "dim": if(e.kind==="linear"||e.kind==="angular"){
+        var d1=T(e.x1,e.y1),d2=T(e.x2,e.y2); e.x1=d1.x;e.y1=d1.y;e.x2=d2.x;e.y2=d2.y;
+        if(e.cx!==undefined){var dc=T(e.cx,e.cy);e.cx=dc.x;e.cy=dc.y;} if(e.off)e.off*=s; }
+      else { var dc2=T(e.cx,e.cy);e.cx=dc2.x;e.cy=dc2.y;e.r*=s;
+        var dv=T(e.cx+Math.cos(e.ang||0),e.cy+Math.sin(e.ang||0)); e.ang=Math.atan2(dv.y-dc2.y,dv.x-dc2.x); } break;
+  } return e; }
+function offsetEnt(e,sidePt,d){ var c=clone(e); delete c.id;
+  if(e.type==="line"){ var a=pt(e.x1,e.y1),b=pt(e.x2,e.y2),L=dist(a,b)||1;
+    var nx=-(b.y-a.y)/L,ny=(b.x-a.x)/L;
+    var sign=((sidePt.x-a.x)*nx+(sidePt.y-a.y)*ny)>=0?1:-1;
+    c.x1+=nx*d*sign;c.y1+=ny*d*sign;c.x2+=nx*d*sign;c.y2+=ny*d*sign; return c; }
+  if(e.type==="circle"||e.type==="arc"){ var dc=dist(sidePt,pt(e.cx,e.cy));
+    c.r=Math.max(0.1,e.r+(dc>=e.r?d:-d)); return c; }
+  if(e.type==="ellipse"){ var de=dist(sidePt,pt(e.cx,e.cy))>Math.max(e.rx,e.ry)?d:-d;
+    c.rx=Math.max(0.1,e.rx+de);c.ry=Math.max(0.1,e.ry+de); return c; }
+  if(e.type==="polygon"){ c.r=Math.max(0.1,e.r+(dist(sidePt,pt(e.cx,e.cy))>=e.r?d:-d)); return c; }
+  if(e.type==="rect"){ var out=pointInPoly(sidePt,rectCorners(e))?-1:1;
+    var x=Math.min(e.x,e.x+e.w),y=Math.min(e.y,e.y+e.h),w=Math.abs(e.w),h=Math.abs(e.h);
+    c.x=x-out*d;c.y=y-out*d;c.w=w+2*out*d;c.h=h+2*out*d;
+    if(c.w<=0||c.h<=0)return null; return c; }
+  if(e.type==="polyline"){ var pts=e.pts,closed=e.closed;
+    var cen=pt(0,0); pts.forEach(function(p){cen.x+=p.x;cen.y+=p.y;}); cen.x/=pts.length;cen.y/=pts.length;
+    var sgn=closed?(pointInPoly(sidePt,pts)?-1:1):1;
+    c.pts=pts.map(function(p,i){ var prev=pts[(i-1+pts.length)%pts.length],next=pts[(i+1)%pts.length];
+      if(!closed&&i===0)prev=p; if(!closed&&i===pts.length-1)next=p;
+      var d1=pt(p.x-prev.x,p.y-prev.y),d2=pt(next.x-p.x,next.y-p.y);
+      var n1=pt(-d1.y,d1.x),n2=pt(-d2.y,d2.x);
+      var l1=Math.hypot(n1.x,n1.y)||1,l2=Math.hypot(n2.x,n2.y)||1;
+      var nx=n1.x/l1+n2.x/l2,ny=n1.y/l1+n2.y/l2,ln=Math.hypot(nx,ny)||1;
+      var mx=nx/ln,my=ny/ln;
+      if(closed){ var toC=pt(cen.x-p.x,cen.y-p.y);
+        if(mx*toC.x+my*toC.y>0){mx=-mx;my=-my;} }
+      else if((sidePt.x-p.x)*mx+(sidePt.y-p.y)*my<0){mx=-mx;my=-my;}
+      return pt(p.x+mx*d*sgn*(closed?1:1),p.y+my*d*sgn); });
+    return c; }
+  return null; }
+/* ---- 修剪 / 延伸 ---- */
+function trimEnt(e,clickPt){ var others=state.entities.filter(function(o){return o.id!==e.id;});
+  if(e.type==="line"){ var a=pt(e.x1,e.y1),b=pt(e.x2,e.y2),L=dist(a,b);
+    var ts=[0,1];
+    others.forEach(function(o){ intersections(e,o).forEach(function(p){
+      var t=((p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y))/(L*L);
+      if(t>0.001&&t<0.999)ts.push(t); }); });
+    ts.sort(function(x,y){return x-y;});
+    var tc=((clickPt.x-a.x)*(b.x-a.x)+(clickPt.y-a.y)*(b.y-a.y))/(L*L);
+    var out=[];
+    for(var i=0;i<ts.length-1;i++){ if(tc>=ts[i]&&tc<=ts[i+1])continue;
+      var p1=pt(a.x+(b.x-a.x)*ts[i],a.y+(b.y-a.y)*ts[i]);
+      var p2=pt(a.x+(b.x-a.x)*ts[i+1],a.y+(b.y-a.y)*ts[i+1]);
+      if(dist(p1,p2)>0.01){ var ne=clone(e);delete ne.id;
+        ne.x1=p1.x;ne.y1=p1.y;ne.x2=p2.x;ne.y2=p2.y;out.push(ne); } }
+    return out; }
+  if(e.type==="polyline"&&!e.closed){ var res=[];
+    for(var s=0;s<e.pts.length-1;s++){ var seg={type:"line",x1:e.pts[s].x,y1:e.pts[s].y,
+      x2:e.pts[s+1].x,y2:e.pts[s+1].y,layer:e.layer,color:e.color,width:e.width};
+      if(distSeg(clickPt,e.pts[s],e.pts[s+1]).d<distEnt(e,clickPt)+2){
+        res=res.concat(trimEnt(seg,clickPt).map(function(x){return x;})); }
+      else res.push(seg); }
+    return res; }
+  if(e.type==="arc"||e.type==="circle"){ var angs=[];
+    others.forEach(function(o){ intersections({type:"circle",cx:e.cx,cy:e.cy,r:e.r},o)
+      .forEach(function(p){ angs.push(Math.atan2(p.y-e.cy,p.x-e.cx)); }); });
+    if(angs.length<2)return null;
+    angs.sort(function(x,y){return x-y;});
+    var ca=Math.atan2(clickPt.y-e.cy,clickPt.x-e.cx);
+    var out2=[];
+    for(var k=0;k<angs.length;k++){ var a1=angs[k],a2=angs[(k+1)%angs.length];
+      var inSeg = a2>a1 ? (ca>=a1&&ca<=a2) : (ca>=a1||ca<=a2);
+      if(inSeg)continue;
+      var na=clone(e);delete na.id;na.type="arc";na.a1=a1;na.a2=a2;out2.push(na); }
+    return out2; }
+  return null; }
+function extendEnt(e,clickPt){ if(e.type!=="line")return false;
+  var a=pt(e.x1,e.y1),b=pt(e.x2,e.y2);
+  var nearA=dist(clickPt,a)<dist(clickPt,b);
+  var dir=nearA?pt(a.x-b.x,a.y-b.y):pt(b.x-a.x,b.y-a.y);
+  var L=Math.hypot(dir.x,dir.y)||1; dir=pt(dir.x/L,dir.y/L);
+  var base=nearA?a:b,best=null,bd=1e18;
+  state.entities.forEach(function(o){ if(o.id===e.id)return;
+    segmentsOf(o).forEach(function(s){ var p=segSeg(base,pt(base.x+dir.x*1e6,base.y+dir.y*1e6),s[0],s[1]);
+      if(p){ var d=dist(base,p); if(d>0.01&&d<bd){bd=d;best=p;} } });
+    if(o.type==="circle") segCircle(base,pt(base.x+dir.x*1e6,base.y+dir.y*1e6),pt(o.cx,o.cy),o.r)
+      .forEach(function(p){ var d=dist(base,p); if(d>0.01&&d<bd){bd=d;best=p;} }); });
+  if(!best)return false;
+  if(nearA){e.x1=best.x;e.y1=best.y;}else{e.x2=best.x;e.y2=best.y;}
+  return true; }
+/* ---- DXF 导出 / 导入 ---- */
+function aci(hex){ var map={"#e5534b":1,"#e8a13a":2,"#57c98b":3,"#3a9be8":5,"#b07fe8":6,"#e8ebf0":7,"#4fd8d0":4,"#e87fb0":6};
+  return map[(hex||"").toLowerCase()]||7; }
+function fnum(n){ return (Math.round(n*1000)/1000).toString(); }
+function hatchLines(e){ var pts=e.pts,sp=e.spacing||8,pat=e.pattern||"diag",out=[];
+  if(pat==="solid"||pat==="dot")return out;
+  var b=bbox(e); if(!b)return out;
+  function clipLine(p1,p2){ var hits=[];
+    for(var i=0;i<pts.length;i++){ var q=segSeg(p1,p2,pts[i],pts[(i+1)%pts.length]);
+      if(q)hits.push(q); }
+    hits.sort(function(x,y){return dist(p1,x)-dist(p1,y);});
+    for(var j=0;j+1<hits.length;j+=2) if(dist(hits[j],hits[j+1])>0.05)out.push([hits[j],hits[j+1]]); }
+  var diag=Math.hypot(b.x2-b.x1,b.y2-b.y1)+sp*2;
+  if(pat==="diag"||pat==="cross"){ for(var d=-diag;d<diag;d+=sp)
+    clipLine(pt(b.x1+d,b.y1-sp),pt(b.x1+d+diag,b.y1+diag)); }
+  if(pat==="cross"){ for(var d2=-diag;d2<diag;d2+=sp)
+    clipLine(pt(b.x1+d2,b.y2+sp),pt(b.x1+d2+diag,b.y2-diag)); }
+  if(pat==="grid"){ for(var x=b.x1;x<=b.x2;x+=sp)clipLine(pt(x,b.y1-sp),pt(x,b.y2+sp));
+    for(var y=b.y1;y<=b.y2;y+=sp)clipLine(pt(b.x1-sp,y),pt(b.x2+sp,y)); }
+  return out; }
+function toDXF(){ var L=[];
+  function P(c,v){ L.push(c);L.push(v); }
+  P(0,"SECTION");P(2,"HEADER");P(9,"$ACADVER");P(1,"AC1009");P(0,"ENDSEC");
+  P(0,"SECTION");P(2,"TABLES");P(0,"TABLE");P(2,"LAYER");P(70,state.layers.length);
+  state.layers.forEach(function(l){ P(0,"LAYER");P(2,l.name);P(70,l.lock?4:0);P(62,l.on?aci(l.color):-aci(l.color));P(6,"CONTINUOUS"); });
+  P(0,"ENDTAB");P(0,"ENDSEC");
+  P(0,"SECTION");P(2,"ENTITIES");
+  function lineEnt(a,b,layer,color){ P(0,"LINE");P(8,layer);P(62,aci(color));
+    P(10,fnum(a.x));P(20,fnum(a.y));P(30,0);P(11,fnum(b.x));P(21,fnum(b.y));P(31,0); }
+  function polyEnt(pts,closed,layer,color){ P(0,"POLYLINE");P(8,layer);P(62,aci(color));
+    P(66,1);P(70,closed?1:0);
+    pts.forEach(function(p){ P(0,"VERTEX");P(8,layer);P(10,fnum(p.x));P(20,fnum(p.y));P(30,0); });
+    P(0,"SEQEND");P(8,layer); }
+  function textEnt(x,y,text,size,layer,color){ P(0,"TEXT");P(8,layer);P(62,aci(color));
+    P(10,fnum(x));P(20,fnum(y));P(30,0);P(40,fnum(size||12));P(1,text||""); }
+  state.entities.forEach(function(e){ var l=layerOf(e.layer); if(l&&!l.on)return;
+    switch(e.type){
+      case "line": lineEnt(pt(e.x1,e.y1),pt(e.x2,e.y2),e.layer,e.color); break;
+      case "circle": P(0,"CIRCLE");P(8,e.layer);P(62,aci(e.color));
+        P(10,fnum(e.cx));P(20,fnum(e.cy));P(30,0);P(40,fnum(e.r)); break;
+      case "arc": P(0,"ARC");P(8,e.layer);P(62,aci(e.color));
+        P(10,fnum(e.cx));P(20,fnum(e.cy));P(30,0);P(40,fnum(e.r));
+        P(50,fnum(e.a1*180/Math.PI));P(51,fnum(e.a2*180/Math.PI)); break;
+      case "ellipse": polyEnt(ellipsePts(e,72),true,e.layer,e.color); break;
+      case "rect": case "polygon": polyEnt(outlinePts(e),true,e.layer,e.color); break;
+      case "polyline": polyEnt(e.pts,e.closed,e.layer,e.color); break;
+      case "spline": polyEnt(splinePts(e.pts,72),false,e.layer,e.color); break;
+      case "point": P(0,"POINT");P(8,e.layer);P(62,aci(e.color));
+        P(10,fnum(e.x));P(20,fnum(e.y));P(30,0); break;
+      case "text": textEnt(e.x,e.y,e.text,e.size,e.layer,e.color); break;
+      case "hatch": hatchLines(e).forEach(function(s){ lineEnt(s[0],s[1],e.layer,e.color); });
+        polyEnt(e.pts,true,e.layer,e.color); break;
+      case "dim": var pts=dimPts(e);
+        if(e.kind==="linear"){ lineEnt(pts[0],pts[2],e.layer,e.color);
+          lineEnt(pts[1],pts[3],e.layer,e.color); lineEnt(pts[2],pts[3],e.layer,e.color);
+          textEnt((pts[2].x+pts[3].x)/2,(pts[2].y+pts[3].y)/2+2,dimText(e),10,e.layer,e.color); }
+        else if(e.kind==="radius"){ lineEnt(pts[0],pts[1],e.layer,e.color);
+          textEnt(pts[1].x+2,pts[1].y+2,dimText(e),10,e.layer,e.color); }
+        else if(e.kind==="diameter"){ lineEnt(pts[2],pts[1],e.layer,e.color);
+          textEnt(pts[1].x+2,pts[1].y+2,dimText(e),10,e.layer,e.color); }
+        else { lineEnt(pts[0],pts[1],e.layer,e.color); lineEnt(pts[0],pts[2],e.layer,e.color);
+          textEnt(e.cx+6,e.cy+6,dimText(e),10,e.layer,e.color); }
+        break;
+    } });
+  P(0,"ENDSEC");P(0,"EOF");
+  return L.join("\n")+"\n"; }
+function parseDXF(text){ var lines=text.split(/\r?\n/),pairs=[];
+  for(var i=0;i+1<lines.length;i+=2) pairs.push([lines[i].trim(),lines[i+1].trim()]);
+  var ents=[],cur=null,inEnt=false,poly=null;
+  function flush(){ if(!cur)return; var e=null,g=cur.g;
+    var layer=g["8"]||"0";
+    if(cur.type==="LINE")e={type:"line",x1:+g["10"]||0,y1:+g["20"]||0,x2:+g["11"]||0,y2:+g["21"]||0};
+    else if(cur.type==="CIRCLE")e={type:"circle",cx:+g["10"]||0,cy:+g["20"]||0,r:Math.abs(+g["40"]||0)};
+    else if(cur.type==="ARC")e={type:"arc",cx:+g["10"]||0,cy:+g["20"]||0,r:Math.abs(+g["40"]||0),
+      a1:(+g["50"]||0)*Math.PI/180,a2:(+g["51"]||0)*Math.PI/180};
+    else if(cur.type==="POINT")e={type:"point",x:+g["10"]||0,y:+g["20"]||0};
+    else if(cur.type==="TEXT"||cur.type==="MTEXT")e={type:"text",x:+g["10"]||0,y:+g["20"]||0,
+      text:(g["1"]||"").replace(/\\P/g," "),size:+g["40"]||12};
+    else if(cur.type==="ELLIPSE"){ var mx=+g["11"]||1,my=+g["21"]||0;
+      e={type:"ellipse",cx:+g["10"]||0,cy:+g["20"]||0,rx:Math.hypot(mx,my),
+         ry:Math.hypot(mx,my)*(+g["40"]||1),rot:Math.atan2(my,mx)}; }
+    if(e){ e.layer=layer; ents.push(e); }
+    cur=null; }
+  pairs.forEach(function(pr){ var code=pr[0],val=pr[1];
+    if(code==="2"&&val==="ENTITIES")inEnt=true;
+    if(!inEnt)return;
+    if(code==="0"){ flush();
+      if(val==="POLYLINE"){ poly={pts:[],layer:"0",closed:false}; }
+      else if(val==="VERTEX"&&poly){ cur={type:"VERTEX",g:{}}; }
+      else if(val==="SEQEND"){ if(poly&&poly.pts.length>1)
+          ents.push({type:"polyline",pts:poly.pts,closed:poly.closed,layer:poly.layer}); poly=null; }
+      else if(val==="LWPOLYLINE"){ cur={type:"LWPOLYLINE",g:{},pts:[]}; }
+      else if(["LINE","CIRCLE","ARC","POINT","TEXT","MTEXT","ELLIPSE"].indexOf(val)>=0)
+        cur={type:val,g:{}};
+      else cur=null;
+      return; }
+    if(cur){ if(cur.type==="VERTEX"){ cur.g[code]=val;
+        if(code==="20"&&poly)poly.pts.push(pt(+cur.g["10"]||0,+val||0)); }
+      else if(cur.type==="LWPOLYLINE"){ cur.g[code]=val;
+        if(code==="70")cur.closed=(+val&1)===1;
+        if(code==="10")cur._x=+val;
+        if(code==="20"&&cur._x!==undefined){cur.pts.push(pt(cur._x,+val||0));cur._x=undefined;} }
+      else cur.g[code]=val; }
+    else if(poly){ if(code==="8")poly.layer=val;
+      if(code==="70")poly.closed=(+val&1)===1; }
+  });
+  flush();
+  if(cur&&cur.type==="LWPOLYLINE"&&cur.pts.length>1)
+    ents.push({type:"polyline",pts:cur.pts,closed:!!cur.closed,layer:cur.g["8"]||"0"});
+  return ents; }
+/* ---- SVG 导出 ---- */
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function toSVG(white){ var b=allBBox()||{x1:-100,y1:-100,x2:100,y2:100};
+  var pad=20,w=(b.x2-b.x1)+pad*2,h=(b.y2-b.y1)+pad*2;
+  var out=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+fnum(b.x1-pad)+' '+fnum(-(b.y2+pad))+' '+fnum(w)+' '+fnum(h)+'" width="'+Math.round(w*3)+'" height="'+Math.round(h*3)+'">'];
+  if(white)out.push('<rect x="'+fnum(b.x1-pad)+'" y="'+fnum(-(b.y2+pad))+'" width="'+fnum(w)+'" height="'+fnum(h)+'" fill="#ffffff"/>');
+  out.push('<g transform="scale(1,-1)" fill="none" stroke-linecap="round">');
+  function col(e){ return white?"#111111":e.color; }
+  function pathOf(pts,closed){ return "M"+pts.map(function(p){return fnum(p.x)+" "+fnum(p.y);}).join(" L")+(closed?" Z":""); }
+  state.entities.forEach(function(e){ var l=layerOf(e.layer); if(l&&!l.on)return;
+    var st='stroke="'+col(e)+'" stroke-width="'+(e.width||2)/2+'"';
+    switch(e.type){
+      case "line": out.push('<line x1="'+fnum(e.x1)+'" y1="'+fnum(e.y1)+'" x2="'+fnum(e.x2)+'" y2="'+fnum(e.y2)+'" '+st+'/>'); break;
+      case "circle": out.push('<circle cx="'+fnum(e.cx)+'" cy="'+fnum(e.cy)+'" r="'+fnum(e.r)+'" '+st+'/>'); break;
+      case "arc": out.push('<path d="'+pathOf(arcPts(e,48),false)+'" '+st+'/>'); break;
+      case "ellipse": out.push('<path d="'+pathOf(ellipsePts(e,64),true)+'" '+st+'/>'); break;
+      case "rect": case "polygon": out.push('<path d="'+pathOf(outlinePts(e),true)+'" '+st+'/>'); break;
+      case "polyline": out.push('<path d="'+pathOf(e.pts,e.closed)+'" '+st+'/>'); break;
+      case "spline": out.push('<path d="'+pathOf(splinePts(e.pts,64),false)+'" '+st+'/>'); break;
+      case "point": out.push('<circle cx="'+fnum(e.x)+'" cy="'+fnum(e.y)+'" r="1.6" fill="'+col(e)+'" stroke="none"/>'); break;
+      case "hatch": hatchLines(e).forEach(function(s){
+          out.push('<line x1="'+fnum(s[0].x)+'" y1="'+fnum(s[0].y)+'" x2="'+fnum(s[1].x)+'" y2="'+fnum(s[1].y)+'" '+st+'/>'); });
+        out.push('<path d="'+pathOf(e.pts,true)+'" '+st+'/>'); break;
+      case "dim": var pts=dimPts(e);
+        if(e.kind==="linear"){ out.push('<path d="'+pathOf([pts[0],pts[2],pts[3],pts[1]],false)+'" '+st+'/>'); }
+        else if(e.kind==="diameter") out.push('<path d="'+pathOf([pts[2],pts[1]],false)+'" '+st+'/>');
+        else out.push('<path d="'+pathOf([pts[0],pts[1]],false)+'" '+st+'/>');
+        break;
+    } });
+  out.push("</g>");
+  state.entities.forEach(function(e){ var l=layerOf(e.layer); if(l&&!l.on)return;
+    if(e.type==="text") out.push('<text x="'+fnum(e.x)+'" y="'+fnum(-e.y)+'" font-size="'+fnum(e.size||12)+'" fill="'+col(e)+'">'+esc(e.text)+"</text>");
+    if(e.type==="dim"){ var pts=dimPts(e),tx,ty;
+      if(e.kind==="linear"){tx=(pts[2].x+pts[3].x)/2;ty=(pts[2].y+pts[3].y)/2+3;}
+      else if(e.kind==="angular"){tx=e.cx+8;ty=e.cy+8;}
+      else {tx=pts[1].x+3;ty=pts[1].y+3;}
+      out.push('<text x="'+fnum(tx)+'" y="'+fnum(-ty)+'" font-size="10" fill="'+col(e)+'" text-anchor="middle">'+esc(dimText(e))+"</text>"); } });
+  out.push("</svg>");
+  return out.join("\n"); }
+/* ---- 工程 JSON ---- */
+function toProject(){ return JSON.stringify({app:"晓寒制图",version:"1.0.0",
+  layers:state.layers,curLayer:state.curLayer,entities:state.entities},null,1); }
+function loadProject(text){ var d=JSON.parse(text);
+  if(!d||!Array.isArray(d.entities)) throw new Error("不是晓寒制图工程文件");
+  state.entities=d.entities; state.layers=d.layers&&d.layers.length?d.layers:defLayers();
+  state.curLayer=d.curLayer||"0"; state.sel=[];
+  state.entities.forEach(function(e){ if(e.id>=uid)uid=e.id+1; });
+  return state.entities.length; }
+/* ---- AI 本地自然语言解析 ---- */
+function numAfter(s,keys){ for(var i=0;i<keys.length;i++){
+    var m=s.match(new RegExp(keys[i]+"\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)"));
+    if(m)return parseFloat(m[1]); } return null; }
+function aiParse(text){ var made=[],notes=[];
+  var clauses=String(text).split(/[。；;\n]|，(?=再|然后|并|加)|、(?=再)/).map(function(s){return s.trim();}).filter(Boolean);
+  if(!clauses.length)clauses=[String(text)];
+  clauses.forEach(function(s){ var before=made.length;
+    var posM=s.match(/(?:在|中心|位置|坐标)\s*\(?\s*(-?\d+(?:\.\d+)?)\s*[,，]\s*(-?\d+(?:\.\d+)?)\s*\)?/);
+    var cx=posM?parseFloat(posM[1]):0, cy=posM?parseFloat(posM[2]):0;
+    function add(e,layer){ e.layer=layer||"轮廓"; ensureLayer(e.layer); made.push(addEnt(e)); }
+    var m;
+    if(/法兰/.test(s)){ var D=numAfter(s,["外径","直径"])||160, d=numAfter(s,["内径","孔径"])||60;
+      var holes=numAfter(s,["孔数"])||(s.match(/(\d+)\s*个(?:螺栓)?孔/)?parseFloat(RegExp.$1):6);
+      var pcd=numAfter(s,["分布圆","孔距圆"])||(D+d)/2, hd=numAfter(s,["螺栓孔径","小孔"])||14;
+      add({type:"circle",cx:cx,cy:cy,r:D/2}); add({type:"circle",cx:cx,cy:cy,r:d/2});
+      add({type:"circle",cx:cx,cy:cy,r:pcd/2},"中心线");
+      for(var i=0;i<holes;i++){ var a=i/holes*Math.PI*2;
+        add({type:"circle",cx:cx+pcd/2*Math.cos(a),cy:cy+pcd/2*Math.sin(a),r:hd/2}); }
+      add({type:"line",x1:cx-D/2-15,y1:cy,x2:cx+D/2+15,y2:cy},"中心线");
+      add({type:"line",x1:cx,y1:cy-D/2-15,x2:cx,y2:cy+D/2+15},"中心线");
+      notes.push("法兰盘：外径"+D+" 内径"+d+" "+holes+"个螺栓孔"); }
+    else if(/齿轮/.test(s)){ var teeth=numAfter(s,["齿数"])||(s.match(/(\d+)\s*齿/)?parseFloat(RegExp.$1):16);
+      var R=numAfter(s,["半径","外径"])||70; if(/外径/.test(s))R=R/2;
+      var pts=[]; for(var t=0;t<teeth;t++){ var a0=t/teeth*Math.PI*2,step=Math.PI*2/teeth;
+        [[0,R*0.86],[0.28,R*0.86],[0.42,R],[0.72,R],[0.86,R*0.86]].forEach(function(q){
+          var aa=a0+q[0]*step; pts.push(pt(cx+q[1]*Math.cos(aa),cy+q[1]*Math.sin(aa))); }); }
+      add({type:"polyline",pts:pts,closed:true});
+      add({type:"circle",cx:cx,cy:cy,r:R*0.3});
+      add({type:"circle",cx:cx,cy:cy,r:R*0.93},"中心线");
+      notes.push(teeth+"齿齿轮，外半径"+R); }
+    else if(/房子|房屋|小屋/.test(s)){ var W=numAfter(s,["宽"])||160,H=numAfter(s,["高"])||100;
+      var x=cx-W/2,y=cy-H/2;
+      add({type:"rect",x:x,y:y,w:W,h:H,rad:0});
+      add({type:"polyline",pts:[pt(x-12,y+H),pt(cx,y+H+H*0.55),pt(x+W+12,y+H)],closed:false});
+      add({type:"rect",x:cx-16,y:y,w:32,h:56,rad:0});
+      add({type:"circle",cx:cx+10,cy:y+28,r:2.5});
+      add({type:"rect",x:x+18,y:y+H*0.45,w:34,h:34,rad:0});
+      add({type:"rect",x:x+W-52,y:y+H*0.45,w:34,h:34,rad:0});
+      add({type:"line",x1:x-24,y1:y,x2:x+W+24,y2:y});
+      notes.push("房子立面 "+W+"x"+H+"（含屋顶/门/两窗）"); }
+    else if(/房间|户型|平面图/.test(s)){ var W2=numAfter(s,["宽"])||300,H2=numAfter(s,["高","深"])||220;
+      var x2=cx-W2/2,y2=cy-H2/2,wall=12;
+      add({type:"rect",x:x2,y:y2,w:W2,h:H2,rad:0});
+      add({type:"rect",x:x2+wall,y:y2+wall,w:W2-wall*2,h:H2-wall*2,rad:0});
+      add({type:"line",x1:x2+W2*0.55,y1:y2+wall,x2:x2+W2*0.55,y2:y2+H2-wall});
+      add({type:"arc",cx:x2+W2*0.55,cy:y2+wall,r:44,a1:0,a2:Math.PI/2});
+      add({type:"line",x1:x2+W2*0.55,y1:y2+wall,x2:x2+W2*0.55+44,y2:y2+wall});
+      add({type:"rect",x:x2+W2*0.15,y:y2+H2-wall-4,w:90,h:8,rad:0});
+      add({type:"text",x:x2+W2*0.2,y:y2+H2*0.55,text:"客厅",size:18},"文字");
+      add({type:"text",x:x2+W2*0.68,y:y2+H2*0.55,text:"卧室",size:18},"文字");
+      notes.push("户型平面 "+W2+"x"+H2+"（双线墙/门扇/窗/房间名）"); }
+    else if(/楼梯|台阶/.test(s)){ var steps=numAfter(s,["级数","步数"])||(s.match(/(\d+)\s*(?:级|步)/)?parseFloat(RegExp.$1):8);
+      var sw=numAfter(s,["踏步宽","步宽"])||28,sh=numAfter(s,["踏步高","步高"])||16;
+      var sp=[pt(cx,cy)];
+      for(var si=0;si<steps;si++){ sp.push(pt(cx+sw*(si+1),cy+sh*si)); sp.push(pt(cx+sw*(si+1),cy+sh*(si+1))); }
+      add({type:"polyline",pts:sp,closed:false});
+      add({type:"line",x1:cx,y1:cy,x2:cx+sw*steps,y2:cy});
+      notes.push(steps+"级楼梯剖面"); }
+    else if(/网格|棋盘/.test(s)){ var cols=numAfter(s,["列"])||5,rows=numAfter(s,["行"])||5;
+      var gap=numAfter(s,["间距","格距"])||40;
+      for(var gi=0;gi<=cols;gi++)add({type:"line",x1:cx+gi*gap,y1:cy,x2:cx+gi*gap,y2:cy+rows*gap});
+      for(var gj=0;gj<=rows;gj++)add({type:"line",x1:cx,y1:cy+gj*gap,x2:cx+cols*gap,y2:cy+gj*gap});
+      notes.push(rows+"行x"+cols+"列网格，间距"+gap); }
+    else if(/矩形|长方形|方形|方框/.test(s)){
+      var wh=s.match(/(\d+(?:\.\d+)?)\s*[xX×*乘]\s*(\d+(?:\.\d+)?)/);
+      var w=wh?parseFloat(wh[1]):(numAfter(s,["宽","长度","长"])||100);
+      var h=wh?parseFloat(wh[2]):(numAfter(s,["高","高度"])||w*0.6);
+      var rad=numAfter(s,["圆角","倒圆"])||0;
+      add({type:"rect",x:cx-w/2,y:cy-h/2,w:w,h:h,rad:rad});
+      if(/中心线|十字/.test(s)){ add({type:"line",x1:cx-w/2-12,y1:cy,x2:cx+w/2+12,y2:cy},"中心线");
+        add({type:"line",x1:cx,y1:cy-h/2-12,x2:cx,y2:cy+h/2+12},"中心线"); }
+      notes.push((rad?"圆角":"")+"矩形 "+w+"x"+h+(rad?" 圆角"+rad:"")); }
+    else if(/同心圆/.test(s)){ var cn=numAfter(s,["个数"])||(s.match(/(\d+)\s*个/)?parseFloat(RegExp.$1):3);
+      var r0=numAfter(s,["半径"])||30,gap2=numAfter(s,["间距"])||20;
+      for(var ci=0;ci<cn;ci++)add({type:"circle",cx:cx,cy:cy,r:r0+ci*gap2});
+      notes.push(cn+"个同心圆"); }
+    else if(/椭圆/.test(s)){ var rx=numAfter(s,["长半轴","长轴"])||70,ry=numAfter(s,["短半轴","短轴"])||40;
+      if(/长轴/.test(s)&&!/半/.test(s))rx/=2; if(/短轴/.test(s)&&!/半/.test(s))ry/=2;
+      add({type:"ellipse",cx:cx,cy:cy,rx:rx,ry:ry,rot:0});
+      notes.push("椭圆 半轴 "+rx+"x"+ry); }
+    else if(/多边形|六边形|五边形|八边形|三角形/.test(s)){
+      var nMap={"三角形":3,"五边形":5,"六边形":6,"八边形":8},n=null;
+      Object.keys(nMap).forEach(function(k){ if(s.indexOf(k)>=0)n=nMap[k]; });
+      if(!n){ var nm=s.match(/(\d+)\s*边/); n=nm?parseFloat(nm[1]):6; }
+      var side=numAfter(s,["边长"]),R2=numAfter(s,["半径","外接圆"])||60;
+      if(side)R2=side/(2*Math.sin(Math.PI/n));
+      add({type:"polygon",cx:cx,cy:cy,r:R2,n:n,rot:Math.PI/2});
+      notes.push(n+"边形 外接圆半径"+Math.round(R2*10)/10); }
+    else if(/圆|圆形/.test(s)){ var dia=numAfter(s,["直径"]),rr=numAfter(s,["半径"]);
+      if(!rr&&!dia){ var rm=s.match(/(\d+(?:\.\d+)?)/); rr=rm?parseFloat(rm[1]):50; }
+      if(dia)rr=dia/2;
+      add({type:"circle",cx:cx,cy:cy,r:rr});
+      if(/中心线|十字/.test(s)){ add({type:"line",x1:cx-rr-12,y1:cy,x2:cx+rr+12,y2:cy},"中心线");
+        add({type:"line",x1:cx,y1:cy-rr-12,x2:cx,y2:cy+rr+12},"中心线"); }
+      notes.push("圆 半径"+rr); }
+    else if(/直线|线段|横线|竖线/.test(s)){ var len=numAfter(s,["长","长度"])||100;
+      var deg=numAfter(s,["角度","度"])||(/竖/.test(s)?90:0);
+      var a3=deg*Math.PI/180;
+      add({type:"line",x1:cx,y1:cy,x2:cx+len*Math.cos(a3),y2:cy+len*Math.sin(a3)});
+      notes.push("直线 长"+len+" 角度"+deg+"°"); }
+    else if(/十字|中心线/.test(s)){ var L3=numAfter(s,["长"])||120;
+      add({type:"line",x1:cx-L3/2,y1:cy,x2:cx+L3/2,y2:cy},"中心线");
+      add({type:"line",x1:cx,y1:cy-L3/2,x2:cx,y2:cy+L3/2},"中心线");
+      notes.push("十字中心线"); }
+    else if(/文字|写上|标注文字/.test(s)){ var tm=s.match(/[「“\"](.+?)[」”\"]/);
+      add({type:"text",x:cx,y:cy,text:tm?tm[1]:"晓寒制图",size:numAfter(s,["字高","大小"])||16},"文字");
+      notes.push("文字"); }
+    if(made.length===before) notes.push("没听懂「"+s+"」——试试：矩形100x50 / 直径80的圆 / 法兰 / 齿轮16齿 / 房子 / 户型");
+  });
+  return {made:made,notes:notes}; }
+/* AI 补标注 */
+function aiDims(){ var made=[];
+  var hasDim=function(kind,x,y){ return state.entities.some(function(e){
+    return e.type==="dim"&&e.kind===kind&&Math.abs((e.cx||e.x1)-x)<1&&Math.abs((e.cy||e.y1)-y)<1; }); };
+  var hasLinear=function(x1,y1,x2,y2){ return state.entities.some(function(e){
+    return e.type==="dim"&&e.kind==="linear"&&
+      ((Math.abs(e.x1-x1)<1&&Math.abs(e.y1-y1)<1&&Math.abs(e.x2-x2)<1&&Math.abs(e.y2-y2)<1)||
+       (Math.abs(e.x1-x2)<1&&Math.abs(e.y1-y2)<1&&Math.abs(e.x2-x1)<1&&Math.abs(e.y2-y1)<1)); }); };
+  ensureLayer("标注","#e8a13a");
+  state.entities.slice().forEach(function(e){ var l=layerOf(e.layer); if(l&&!l.on)return;
+    if(e.type==="circle"&&e.layer!=="中心线"){
+      var kind=e.r>=35?"diameter":"radius";
+      if(!hasDim("radius",e.cx,e.cy)&&!hasDim("diameter",e.cx,e.cy))
+        made.push(addEnt({type:"dim",kind:kind,cx:e.cx,cy:e.cy,r:e.r,ang:0.7,layer:"标注"})); }
+    if(e.type==="rect"){ var b=bbox(e);
+      if(!hasLinear(b.x1,b.y1,b.x2,b.y1)) made.push(addEnt({type:"dim",kind:"linear",
+        x1:b.x1,y1:b.y1,x2:b.x2,y2:b.y1,off:-16,layer:"标注"}));
+      if(!hasLinear(b.x1,b.y1,b.x1,b.y2)) made.push(addEnt({type:"dim",kind:"linear",
+        x1:b.x1,y1:b.y1,x2:b.x1,y2:b.y2,off:16,layer:"标注"})); }
+  });
+  var b2=null;
+  state.entities.forEach(function(e){ if(e.type==="dim")return; var bb=bbox(e); if(!bb)return;
+    if(!b2)b2={x1:bb.x1,y1:bb.y1,x2:bb.x2,y2:bb.y2};
+    else{b2.x1=Math.min(b2.x1,bb.x1);b2.y1=Math.min(b2.y1,bb.y1);
+         b2.x2=Math.max(b2.x2,bb.x2);b2.y2=Math.max(b2.y2,bb.y2);} });
+  if(b2&&state.entities.length>2){
+    if(!hasLinear(b2.x1,b2.y2,b2.x2,b2.y2))
+      made.push(addEnt({type:"dim",kind:"linear",x1:b2.x1,y1:b2.y2,x2:b2.x2,y2:b2.y2,off:22,layer:"标注"}));
+    if(!hasLinear(b2.x2,b2.y1,b2.x2,b2.y2))
+      made.push(addEnt({type:"dim",kind:"linear",x1:b2.x2,y1:b2.y1,x2:b2.x2,y2:b2.y2,off:-22,layer:"标注"})); }
+  return made; }
+/* AI 优化分析 */
+function entKey(e){ var c=clone(e); delete c.id; delete c.color; return JSON.stringify(c); }
+function aiAnalyze(){ var tips=[],seen={},dup=0,tiny=0,open=0;
+  state.entities.forEach(function(e){ var k=entKey(e);
+    if(seen[k])dup++; seen[k]=1;
+    if(e.type==="line"&&dist(pt(e.x1,e.y1),pt(e.x2,e.y2))<1)tiny++;
+    if(e.type==="polyline"&&!e.closed&&e.pts.length>2){
+      var d=dist(e.pts[0],e.pts[e.pts.length-1]);
+      if(d>0.5&&d<6)open++; } });
+  var dims=state.entities.filter(function(e){return e.type==="dim";}).length;
+  var usedLayers={}; state.entities.forEach(function(e){usedLayers[e.layer]=1;});
+  if(dup)tips.push("发现 "+dup+" 个完全重复图形，可一键清理。");
+  if(tiny)tips.push("发现 "+tiny+" 条长度<1 的碎线段，建议清理。");
+  if(open)tips.push("有 "+open+" 条多段线首尾只差一点没闭合，填充/偏移前建议闭合。");
+  if(!dims&&state.entities.length)tips.push("还没有任何标注，点「AI 补全标注」自动给圆和矩形加尺寸。");
+  if(Object.keys(usedLayers).length===1&&state.entities.length>6)
+    tips.push("所有图形都在同一图层，建议把标注/中心线分层，后期好管理。");
+  var b=allBBox();
+  if(b){ var w=b.x2-b.x1,h=b.y2-b.y1;
+    tips.push("图纸范围 "+w.toFixed(0)+" x "+h.toFixed(0)+" 单位，共 "+state.entities.length+" 个图元、"+dims+" 个标注。");
+    if(Math.abs((b.x1+b.x2)/2)>w)tips.push("图形离原点较远，可用「图形居中到原点」。"); }
+  if(!tips.length)tips.push("没发现明显问题，图纸很干净。");
+  return {tips:tips,dup:dup,tiny:tiny}; }
+function aiFix(){ var seen={},before=state.entities.length;
+  state.entities=state.entities.filter(function(e){ var k=entKey(e);
+    if(seen[k])return false; seen[k]=1;
+    if(e.type==="line"&&dist(pt(e.x1,e.y1),pt(e.x2,e.y2))<1)return false;
+    return true; });
+  state.sel=[]; return before-state.entities.length; }
+/* AI 描图：二值化 + Marching Squares 轮廓 + 简化 */
+function simplifyDP(pts,eps){ if(pts.length<3)return pts;
+  var keep=new Array(pts.length).fill(false); keep[0]=keep[pts.length-1]=true;
+  var stack=[[0,pts.length-1]];
+  while(stack.length){ var seg=stack.pop(),a=seg[0],b=seg[1],md=0,mi=-1;
+    for(var i=a+1;i<b;i++){ var d=distSeg(pts[i],pts[a],pts[b]).d;
+      if(d>md){md=d;mi=i;} }
+    if(md>eps&&mi>0){ keep[mi]=true; stack.push([a,mi]); stack.push([mi,b]); } }
+  return pts.filter(function(_,i){return keep[i];}); }
+function traceBinary(bin,w,h){ /* bin: Uint8Array 1=前景 */
+  var segs=[];
+  function val(x,y){ return (x<0||y<0||x>=w||y>=h)?0:bin[y*w+x]; }
+  for(var y=0;y<h-1;y++)for(var x=0;x<w-1;x++){
+    var idx=(val(x,y)?8:0)|(val(x+1,y)?4:0)|(val(x+1,y+1)?2:0)|(val(x,y+1)?1:0);
+    if(idx===0||idx===15)continue;
+    var T=pt(x+0.5,y),R=pt(x+1,y+0.5),B=pt(x+0.5,y+1),Lf=pt(x,y+0.5);
+    var table={1:[[Lf,B]],2:[[B,R]],3:[[Lf,R]],4:[[T,R]],5:[[Lf,T],[B,R]],6:[[T,B]],
+      7:[[Lf,T]],8:[[Lf,T]],9:[[T,B]],10:[[T,R],[Lf,B]],11:[[T,R]],12:[[Lf,R]],
+      13:[[B,R]],14:[[Lf,B]]};
+    (table[idx]||[]).forEach(function(s){ segs.push(s); }); }
+  var map={};
+  function key(p){ return p.x.toFixed(1)+","+p.y.toFixed(1); }
+  segs.forEach(function(s,i){ [s[0],s[1]].forEach(function(p){
+    var k=key(p); (map[k]=map[k]||[]).push(i); }); });
+  var used=new Array(segs.length).fill(false),chains=[];
+  segs.forEach(function(s,i){ if(used[i])return; used[i]=true;
+    var chain=[s[0],s[1]];
+    var grew=true;
+    while(grew){ grew=false;
+      [chain[chain.length-1],chain[0]].forEach(function(end,ei){
+        var cand=map[key(end)]||[];
+        for(var ci=0;ci<cand.length;ci++){ var si=cand[ci];
+          if(used[si])continue; var sg=segs[si];
+          var other=null;
+          if(key(sg[0])===key(end))other=sg[1];
+          else if(key(sg[1])===key(end))other=sg[0];
+          if(other){ used[si]=true;
+            if(ei===0)chain.push(other); else chain.unshift(other);
+            grew=true; break; } } }); }
+    if(chain.length>3)chains.push(chain); });
+  return chains; }
+function traceToEntities(bin,w,h,widthUnits){ var chains=traceBinary(bin,w,h);
+  var scale=widthUnits/w,out=[];
+  chains.forEach(function(ch){ var pts=ch.map(function(p){
+      return pt((p.x-w/2)*scale,(h/2-p.y)*scale); });
+    pts=simplifyDP(pts,scale*1.4);
+    var len=0; for(var i=1;i<pts.length;i++)len+=dist(pts[i-1],pts[i]);
+    if(pts.length>=2&&len>widthUnits*0.02)
+      out.push({type:"polyline",pts:pts,closed:dist(pts[0],pts[pts.length-1])<scale*2.2,layer:"轮廓",_len:len}); });
+  out.sort(function(a,b){return b._len-a._len;});
+  out=out.slice(0,600); out.forEach(function(e){delete e._len;});
+  return out; }
+/* 示例图 */
+function demoDrawing(){ state.entities=[];state.sel=[];
+  ensureLayer("轮廓");ensureLayer("中心线");ensureLayer("标注");ensureLayer("文字");
+  addEnt({type:"rect",x:-90,y:-55,w:180,h:110,rad:12,layer:"轮廓"});
+  addEnt({type:"circle",cx:0,cy:0,r:34,layer:"轮廓"});
+  addEnt({type:"circle",cx:0,cy:0,r:52,layer:"中心线"});
+  [[-68,36],[68,36],[-68,-36],[68,-36]].forEach(function(p){
+    addEnt({type:"circle",cx:p[0],cy:p[1],r:9,layer:"轮廓"}); });
+  addEnt({type:"line",x1:-108,y1:0,x2:108,y2:0,layer:"中心线"});
+  addEnt({type:"line",x1:0,y1:-72,x2:0,y2:72,layer:"中心线"});
+  addEnt({type:"dim",kind:"linear",x1:-90,y1:-55,x2:90,y2:-55,off:-18,layer:"标注"});
+  addEnt({type:"dim",kind:"diameter",cx:0,cy:0,r:34,ang:0.7,layer:"标注"});
+  addEnt({type:"text",x:-44,y:66,text:"示例：安装板（可清空重画）",size:13,layer:"文字"});
+}
+return {state:state,addEnt:addEnt,clone:clone,snapshot:snapshot,undo:undo,redo:redo,
+  layerOf:layerOf,ensureLayer:ensureLayer,defLayers:defLayers,dist:dist,ang:ang,pt:pt,
+  bbox:bbox,allBBox:allBBox,dimText:dimText,dimPts:dimPts,distEnt:distEnt,pick:pick,
+  snapPoints:snapPoints,intersections:intersections,transformEnt:transformEnt,
+  offsetEnt:offsetEnt,trimEnt:trimEnt,extendEnt:extendEnt,toDXF:toDXF,parseDXF:parseDXF,
+  toSVG:toSVG,toProject:toProject,loadProject:loadProject,aiParse:aiParse,aiDims:aiDims,
+  aiAnalyze:aiAnalyze,aiFix:aiFix,traceToEntities:traceToEntities,demoDrawing:demoDrawing,
+  outlinePts:outlinePts,arcPts:arcPts,ellipsePts:ellipsePts,splinePts:splinePts,
+  hatchLines:hatchLines,pointInPoly:pointInPoly,distSeg:distSeg,rectCorners:rectCorners};
+})();
+if(typeof module!=="undefined"&&module.exports)module.exports=XH;
+/* ============ 界面层 ============ */
+(function(){
+if(typeof document==="undefined")return;
+var S=XH.state, $=function(id){return document.getElementById(id);};
+var cv=$("cv"),ctx=cv.getContext("2d"),wrap=$("cvwrap");
+var DPR=Math.min(2,window.devicePixelRatio||1);
+var THEMES=[
+ ["翡翠","#2f9e6e","#101318"],["深海蓝","#2b7fd4","#0d1420"],["中国红","#d43a2f","#180f10"],
+ ["琥珀金","#c98a1b","#171208"],["紫罗兰","#8a5fd4","#130f1e"],["青瓷","#1fa8a0","#0b1716"],
+ ["玫红","#d44f8a","#1a0e14"],["石墨灰","#7a8494","#121417"],["橙活力","#e07a1f","#1a1108"],
+ ["靛青","#4f5fd4","#0e101e"],["墨绿","#1f7a4d","#0a1510"],["图纸白","#2b7fd4","#f4f6f8"]];
+var lightCanvas=false;
+function toast(msg){ var t=$("toast");t.textContent=msg;t.style.display="block";
+  clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2600); }
+function setPrompt(s){ $("prompt").textContent=s; }
+function w2s(p){ return {x:p.x*S.view.scale+S.view.ox,y:S.view.oy-p.y*S.view.scale}; }
+function s2w(x,y){ return {x:(x-S.view.ox)/S.view.scale,y:(S.view.oy-y)/S.view.scale}; }
+function resize(){ var r=wrap.getBoundingClientRect();
+  cv.width=Math.max(50,r.width*DPR);cv.height=Math.max(50,r.height*DPR);
+  if(!S.view.ox&&!S.view.oy){S.view.ox=r.width/2;S.view.oy=r.height/2;}
+  draw(); }
+function gridStep(){ var steps=[1,2,5,10,20,50,100,200,500,1000];
+  for(var i=0;i<steps.length;i++)if(steps[i]*S.view.scale>=42)return steps[i];
+  return 1000; }
+function drawEnt(c,e,view,override){ var l=XH.layerOf(e.layer); if(l&&!l.on)return;
+  function W(p){ return {x:p.x*view.scale+view.ox,y:view.oy-p.y*view.scale}; }
+  var col=override||e.color;
+  c.strokeStyle=col;c.fillStyle=col;c.lineWidth=Math.max(1,(e.width||2)*Math.min(1.6,view.scale/2));
+  c.lineCap="round";c.lineJoin="round";
+  function path(pts,closed){ if(pts.length<2)return; c.beginPath();
+    var p0=W(pts[0]);c.moveTo(p0.x,p0.y);
+    for(var i=1;i<pts.length;i++){var p=W(pts[i]);c.lineTo(p.x,p.y);}
+    if(closed)c.closePath(); c.stroke(); }
+  function arrow(p,dir){ var a=Math.atan2(dir.y,dir.x),sz=9;
+    c.beginPath();c.moveTo(p.x,p.y);
+    c.lineTo(p.x-sz*Math.cos(a-0.42),p.y-sz*Math.sin(a-0.42));
+    c.lineTo(p.x-sz*Math.cos(a+0.42),p.y-sz*Math.sin(a+0.42));
+    c.closePath();c.fill(); }
+  switch(e.type){
+    case "line": path([{x:e.x1,y:e.y1},{x:e.x2,y:e.y2}],false); break;
+    case "circle": var cc=W({x:e.cx,y:e.cy});c.beginPath();
+      c.arc(cc.x,cc.y,Math.abs(e.r*view.scale),0,Math.PI*2);c.stroke(); break;
+    case "arc": path(XH.arcPts(e,56),false); break;
+    case "ellipse": path(XH.ellipsePts(e,72),true); break;
+    case "polygon": path(XH.outlinePts(e),true); break;
+    case "rect": { var cs=XH.rectCorners(e),rad=Math.min(e.rad||0,Math.abs(e.w)/2,Math.abs(e.h)/2);
+      if(rad>0){ var a=W(cs[0]),b=W(cs[2]),rr=rad*view.scale;
+        var x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
+        c.beginPath();c.moveTo(x+rr,y);c.lineTo(x+w-rr,y);c.arcTo(x+w,y,x+w,y+rr,rr);
+        c.lineTo(x+w,y+h-rr);c.arcTo(x+w,y+h,x+w-rr,y+h,rr);c.lineTo(x+rr,y+h);
+        c.arcTo(x,y+h,x,y+h-rr,rr);c.lineTo(x,y+rr);c.arcTo(x,y,x+rr,y,rr);c.closePath();c.stroke(); }
+      else path(cs,true); break; }
+    case "polyline": path(e.pts,e.closed); break;
+    case "spline": path(XH.splinePts(e.pts,72),false); break;
+    case "point": var pp=W(e);c.beginPath();c.arc(pp.x,pp.y,3,0,Math.PI*2);c.fill();
+      c.beginPath();c.moveTo(pp.x-7,pp.y);c.lineTo(pp.x+7,pp.y);
+      c.moveTo(pp.x,pp.y-7);c.lineTo(pp.x,pp.y+7);c.stroke(); break;
+    case "text": var tp=W(e);c.font="600 "+Math.max(9,(e.size||12)*view.scale)+"px 'Microsoft YaHei',sans-serif";
+      c.textAlign="left";c.textBaseline="bottom";c.fillText(e.text||"",tp.x,tp.y); break;
+    case "hatch": { var pts=e.pts;
+      if(e.pattern==="solid"){ c.save();c.globalAlpha=0.45;c.beginPath();
+        pts.forEach(function(p,i){var q=W(p);i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y);});
+        c.closePath();c.fill();c.restore(); }
+      else if(e.pattern==="dot"){ var bb=XH.bbox(e),sp=e.spacing||8;
+        for(var gx=bb.x1;gx<=bb.x2;gx+=sp)for(var gy=bb.y1;gy<=bb.y2;gy+=sp)
+          if(XH.pointInPoly({x:gx,y:gy},pts)){var dp=W({x:gx,y:gy});
+            c.beginPath();c.arc(dp.x,dp.y,1.8,0,Math.PI*2);c.fill();} }
+      else XH.hatchLines(e).forEach(function(s){path(s,false);});
+      path(pts,true); break; }
+    case "dim": { var pts2=XH.dimPts(e),txt=XH.dimText(e);
+      c.lineWidth=1.2;
+      if(e.kind==="linear"){ path([pts2[0],pts2[2]],false);path([pts2[1],pts2[3]],false);
+        path([pts2[2],pts2[3]],false);
+        var s2=W(pts2[2]),s3=W(pts2[3]);
+        arrow(s2,{x:s2.x-s3.x,y:s2.y-s3.y});arrow(s3,{x:s3.x-s2.x,y:s3.y-s2.y});
+        var mid=W({x:(pts2[2].x+pts2[3].x)/2,y:(pts2[2].y+pts2[3].y)/2});
+        c.font="600 13px Consolas,monospace";c.textAlign="center";c.textBaseline="bottom";
+        c.fillText(txt,mid.x,mid.y-3); }
+      else if(e.kind==="radius"||e.kind==="diameter"){
+        var a2=e.kind==="diameter"?pts2[2]:pts2[0];
+        path([a2,pts2[1]],false);
+        var sp2=W(pts2[1]),sc=W(a2);arrow(sp2,{x:sp2.x-sc.x,y:sp2.y-sc.y});
+        c.font="600 13px Consolas,monospace";c.textAlign="left";c.textBaseline="bottom";
+        c.fillText(txt,sp2.x+5,sp2.y-3); }
+      else { path([pts2[0],pts2[1]],false);path([pts2[0],pts2[2]],false);
+        var r0=Math.min(XH.dist(pts2[0],pts2[1]),XH.dist(pts2[0],pts2[2]))*0.55;
+        var a1=Math.atan2(pts2[1].y-e.cy,pts2[1].x-e.cx),a3=Math.atan2(pts2[2].y-e.cy,pts2[2].x-e.cx);
+        var arc=[];for(var i2=0;i2<=32;i2++){var aa=a1+(a3-a1)*i2/32;
+          arc.push({x:e.cx+r0*Math.cos(aa),y:e.cy+r0*Math.sin(aa)});}
+        path(arc,false);
+        var tp2=W({x:e.cx+r0*1.25*Math.cos((a1+a3)/2),y:e.cy+r0*1.25*Math.sin((a1+a3)/2)});
+        c.font="600 13px Consolas,monospace";c.textAlign="center";c.fillText(txt,tp2.x,tp2.y); }
+      break; }
+  } }
+var previewEnt=null,boxSel=null;
+function draw(){ var r=wrap.getBoundingClientRect(),w=r.width,h=r.height;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--canvas");
+  ctx.fillRect(0,0,w,h);
+  if(S.gridOn){ var step=gridStep(),tl=s2w(0,0),br=s2w(w,h);
+    ctx.strokeStyle=lightCanvas?"#dde3ea":"#232833";ctx.lineWidth=1;
+    ctx.beginPath();
+    for(var gx=Math.floor(tl.x/step)*step;gx<=br.x;gx+=step){
+      var sx=gx*S.view.scale+S.view.ox;ctx.moveTo(sx,0);ctx.lineTo(sx,h); }
+    for(var gy=Math.floor(br.y/step)*step;gy<=tl.y;gy+=step){
+      var sy=S.view.oy-gy*S.view.scale;ctx.moveTo(0,sy);ctx.lineTo(w,sy); }
+    ctx.stroke();
+    ctx.strokeStyle=lightCanvas?"#b9c4d4":"#39414f";ctx.beginPath();
+    ctx.moveTo(S.view.ox,0);ctx.lineTo(S.view.ox,h);
+    ctx.moveTo(0,S.view.oy);ctx.lineTo(w,S.view.oy);ctx.stroke(); }
+  S.entities.forEach(function(e){ drawEnt(ctx,e,S.view,null); });
+  S.sel.forEach(function(id){ var e=S.entities.find(function(x){return x.id===id;});
+    if(!e)return; var b=XH.bbox(e); if(!b)return;
+    var p1=w2s({x:b.x1,y:b.y2}),p2=w2s({x:b.x2,y:b.y1});
+    ctx.strokeStyle="#ffb020";ctx.setLineDash([5,4]);ctx.lineWidth=1.4;
+    ctx.strokeRect(p1.x-4,p1.y-4,(p2.x-p1.x)+8,(p2.y-p1.y)+8);ctx.setLineDash([]);
+    ctx.fillStyle="#ffb020";
+    [[p1.x-4,p1.y-4],[p2.x+4,p1.y-4],[p1.x-4,p2.y+4],[p2.x+4,p2.y+4],
+     [(p1.x+p2.x)/2,(p1.y+p2.y)/2]].forEach(function(g){ctx.fillRect(g[0]-3.5,g[1]-3.5,7,7);}); });
+  if(previewEnt){ ctx.save();ctx.globalAlpha=0.85;ctx.setLineDash([6,4]);
+    drawEnt(ctx,previewEnt,S.view,"#ffb020");ctx.restore(); }
+  if(S.temp.length){ ctx.fillStyle="#ffb020";
+    S.temp.forEach(function(p){var q=w2s(p);ctx.beginPath();ctx.arc(q.x,q.y,3.5,0,Math.PI*2);ctx.fill();}); }
+  if(boxSel){ ctx.strokeStyle="#57c98b";ctx.fillStyle="rgba(87,201,139,.14)";ctx.lineWidth=1.2;
+    var bx=Math.min(boxSel.x1,boxSel.x2),by=Math.min(boxSel.y1,boxSel.y2);
+    var bw=Math.abs(boxSel.x2-boxSel.x1),bh=Math.abs(boxSel.y2-boxSel.y1);
+    ctx.fillRect(bx,by,bw,bh);ctx.strokeRect(bx,by,bw,bh); }
+  if(S.snapPt){ var sq=w2s(S.snapPt);
+    ctx.strokeStyle="#37e08b";ctx.lineWidth=2;
+    ctx.strokeRect(sq.x-7,sq.y-7,14,14);
+    ctx.beginPath();ctx.moveTo(sq.x-11,sq.y);ctx.lineTo(sq.x+11,sq.y);
+    ctx.moveTo(sq.x,sq.y-11);ctx.lineTo(sq.x,sq.y+11);ctx.stroke(); }
+  updateStats(); }
+function updateStats(){ var el=$("stats"); if(!el)return;
+  var kinds={};S.entities.forEach(function(e){kinds[e.type]=(kinds[e.type]||0)+1;});
+  var names={line:"直线",circle:"圆",arc:"圆弧",rect:"矩形",polyline:"多段线",polygon:"多边形",
+    ellipse:"椭圆",spline:"样条",point:"点",hatch:"填充",text:"文字",dim:"标注"};
+  var parts=Object.keys(kinds).map(function(k){return (names[k]||k)+" "+kinds[k];});
+  el.textContent="共 "+S.entities.length+" 个图元"+(parts.length?"（"+parts.join("、")+"）":"")+
+    "；已选 "+S.sel.length+" 个；当前层「"+S.curLayer+"」；缩放 "+Math.round(S.view.scale*50)+"%"; }
+function fitView(){ var b=XH.allBBox(),r=wrap.getBoundingClientRect();
+  if(!b){S.view={scale:2.2,ox:r.width/2,oy:r.height/2};draw();return;}
+  var w=Math.max(10,b.x2-b.x1),h=Math.max(10,b.y2-b.y1);
+  S.view.scale=Math.min(r.width/(w*1.18),r.height/(h*1.18));
+  S.view.ox=r.width/2-(b.x1+b.x2)/2*S.view.scale;
+  S.view.oy=r.height/2+(b.y1+b.y2)/2*S.view.scale; draw(); }
+function zoomAt(sx,sy,f){ var before=s2w(sx,sy);
+  S.view.scale=Math.max(0.02,Math.min(80,S.view.scale*f));
+  S.view.ox=sx-before.x*S.view.scale; S.view.oy=sy+before.y*S.view.scale; draw(); }
+/* ---- 工具与按钮 ---- */
+var DRAW_TOOLS=[
+ ["select","➤","选择"],["pan","✋","平移"],
+ ["line","╱","直线"],["polyline","⌁","多段线"],
+ ["circle","○","圆"],["arc","◠","圆弧"],
+ ["rect","▭","矩形"],["polygon","⬡","多边形"],
+ ["ellipse","⬭","椭圆"],["spline","∿","样条"],
+ ["point","⊹","点"],["hatch","▦","填充"],
+ ["text","T","文字"],["dimLinear","↔","线性标注"],
+ ["dimRadius","R↗","半径标注"],["dimDiameter","⌀","直径标注"],
+ ["dimAngular","∠","角度标注"],["finish","✔","完成/闭合"]];
+var MODIFY_TOOLS=[
+ ["move","✥","移动"],["copy","⧉","复制"],
+ ["rotate","⟳","旋转"],["scale","⤢","缩放"],
+ ["mirror","◐","镜像"],["offset","◎","偏移"],
+ ["trim","✂","修剪"],["extend","⇥","延伸"]];
+var PROMPTS={select:"选择：点选图形，或拖动框选（Shift 加选）",pan:"平移：拖动画布（滚轮缩放）",
+ line:"直线 L：指定第一点",polyline:"多段线 PL：逐点点击，回车/完成结束",
+ circle:"圆 C：指定圆心",arc:"圆弧 A：指定圆心",
+ rect:"矩形 REC：指定第一个角点",polygon:"多边形 POL：指定中心",
+ ellipse:"椭圆 EL：指定中心",spline:"样条 SPL：逐点点击，回车完成",
+ point:"点 PO：点击放置",hatch:"填充 H：逐点围出区域，回车闭合填充",
+ text:"文字 T：点击放置位置（内容在上方输入）",
+ dimLinear:"线性标注 DLI：指定第一点",dimRadius:"半径标注 DRA：点选圆/弧",
+ dimDiameter:"直径标注 DDI：点选圆/弧",dimAngular:"角度标注 DAN：指定顶点",
+ move:"移动 M：先选中图形，再点基点",copy:"复制 CO：先选中图形，再点基点",
+ rotate:"旋转 RO：先选中图形，再点旋转中心",scale:"缩放 SC：先选中图形，再点基点",
+ mirror:"镜像 MI：先选中图形，再点镜像线第一点",offset:"偏移 O：点选要偏移的图形",
+ trim:"修剪 TR：点击要剪掉的那一段",extend:"延伸 EX：点击靠近要延伸一端的线"};
+function mkBtn(ic,lb,fn,title){ var b=document.createElement("button");
+  b.innerHTML='<span class="ic"></span><span class="lb"></span>';
+  b.children[0].textContent=ic;b.children[1].textContent=lb;
+  if(title)b.title=title; b.onclick=fn; return b; }
+var toolBtns={};
+function buildTools(){ var box=$("tools");box.innerHTML="";
+  var h=document.createElement("h3");h.textContent="绘图工具";box.appendChild(h);
+  DRAW_TOOLS.forEach(function(t){ var b=mkBtn(t[1],t[2],function(){
+      if(t[0]==="finish")finishTool(true); else setTool(t[0]); });
+    b.dataset.tool=t[0];toolBtns[t[0]]=b;box.appendChild(b); });
+  var h2=document.createElement("h3");h2.textContent="修改工具";box.appendChild(h2);
+  MODIFY_TOOLS.forEach(function(t){ var b=mkBtn(t[1],t[2],function(){setTool(t[0]);});
+    b.dataset.tool=t[0];toolBtns[t[0]]=b;box.appendChild(b); });
+  var del=mkBtn("🗑","删除",deleteSel);box.appendChild(del);
+  var all=mkBtn("▣","全选",selectAll);box.appendChild(all); }
+function setTool(t){ S.tool=t;S.temp=[];previewEnt=null;
+  Object.keys(toolBtns).forEach(function(k){toolBtns[k].classList.toggle("on",k===t);});
+  setPrompt(PROMPTS[t]||"命令：");draw(); }
+function selEnts(){ return S.entities.filter(function(e){return S.sel.indexOf(e.id)>=0;}); }
+function deleteSel(){ if(!S.sel.length){toast("先选中要删除的图形");return;}
+  XH.snapshot();var n=S.sel.length;
+  S.entities=S.entities.filter(function(e){return S.sel.indexOf(e.id)<0;});
+  S.sel=[];refreshProps();draw();toast("已删除 "+n+" 个图形（Ctrl+Z 可撤销）"); }
+function selectAll(){ S.sel=S.entities.filter(function(e){var l=XH.layerOf(e.layer);
+  return !l||(l.on&&!l.lock);}).map(function(e){return e.id;});
+  refreshProps();draw();toast("已全选 "+S.sel.length+" 个图形"); }
+function download(name,content,type){ var blob=content instanceof Blob?content:new Blob([content],{type:type||"text/plain;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400); }
+function exportPNG(white,cb){ var b=XH.allBBox()||{x1:-100,y1:-100,x2:100,y2:100};
+  var pad=24,w=b.x2-b.x1+pad*2,h=b.y2-b.y1+pad*2;
+  var scale=Math.min(2400/w,2400/h,8);
+  var c=document.createElement("canvas");c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+  var g=c.getContext("2d");g.fillStyle=white?"#ffffff":"#101318";g.fillRect(0,0,c.width,c.height);
+  var view={scale:scale,ox:(pad-b.x1)*scale,oy:(b.y2+pad)*scale};
+  S.entities.forEach(function(e){ drawEnt(g,e,view,white?"#111111":null); });
+  if(cb)cb(c); else c.toBlob(function(bl){download("晓寒制图.png",bl);toast("PNG 已导出");}); }
+function buildRibbon(){ var r=$("ribbon");r.innerHTML="";
+  var items=[
+   ["✚","新建",function(){ if(S.entities.length&&!confirm2("新建将清空当前图纸，确定？"))return;
+      XH.snapshot();S.entities=[];S.sel=[];S.layers=XH.defLayers();S.curLayer="轮廓";
+      refreshLayers();refreshProps();fitView();toast("已新建空白图纸"); }],
+   ["📂","打开工程",function(){$("fileOpen").click();}],
+   ["💾","保存工程",function(){download("晓寒制图工程.json",XH.toProject(),"application/json");toast("工程 JSON 已保存");}],
+   ["⇩","导出DXF",function(){download("晓寒制图.dxf",XH.toDXF());toast("DXF 已导出（真 DXF 文本格式）");}],
+   ["⇪","导入DXF",function(){$("fileDxf").click();}],
+   ["⬔","导出SVG",function(){download("晓寒制图.svg",XH.toSVG(false),"image/svg+xml");toast("SVG 已导出");}],
+   ["🖼","导出PNG",function(){exportPNG(false);}],
+   ["🖨","打印预览",printPreview],
+   ["↩","撤销",function(){ if(XH.undo()){refreshLayers();refreshProps();draw();}else toast("没有可撤销的"); }],
+   ["↪","重做",function(){ if(XH.redo()){refreshLayers();refreshProps();draw();}else toast("没有可重做的"); }],
+   ["⛶","适应窗口",fitView],
+   ["▤","图层",function(){openPanel("layers");}],
+   ["✦","AI助手",function(){openPanel("ai");}],
+   ["？","帮助",function(){$("helpModal").classList.add("on");}]];
+  items.forEach(function(it){ r.appendChild(mkBtn(it[0],it[1],it[2])); }); }
+var confirmArmed=0;
+function confirm2(msg){ /* 沙箱内 confirm 不可用，用两次点击确认 */
+  if(Date.now()-confirmArmed<3500){confirmArmed=0;return true;}
+  confirmArmed=Date.now();toast(msg+"（3.5秒内再点一次确认）");return false; }
+function printPreview(){ exportPNG(true,function(c){
+  $("printImg").src=c.toDataURL("image/png");
+  $("printModal").classList.add("on"); }); }
+function openPanel(tab){ $("panel").classList.add("open");
+  document.querySelectorAll("#tabs button").forEach(function(b){
+    b.classList.toggle("on",b.dataset.tab===tab); });
+  document.querySelectorAll(".tabpage").forEach(function(p){
+    p.classList.toggle("on",p.id==="tab-"+tab); }); }
+var statusBtns={};
+function buildStatus(){ var row=$("statusRow");row.innerHTML="";
+  var items=[["snap","捕捉 F3","snapOn"],["ortho","正交 F8","ortho"],
+    ["polar","极轴","polar"],["grid","栅格","gridOn"],["gsnap","栅格捕捉","gridSnap"]];
+  items.forEach(function(it){ var b=document.createElement("button");b.textContent=it[1];
+    b.classList.toggle("on",!!S[it[2]]);
+    b.onclick=function(){ S[it[2]]=!S[it[2]];b.classList.toggle("on",S[it[2]]);
+      if(it[2]==="ortho"&&S.ortho){S.polar=false;syncStatus();}
+      if(it[2]==="polar"&&S.polar){S.ortho=false;syncStatus();}
+      draw(); };
+    statusBtns[it[2]]=b;row.appendChild(b); });
+  var info=document.createElement("div");info.className="stat";info.id="statInfo";
+  info.textContent="单位：毫米";row.appendChild(info);
+  var b2=document.createElement("button");b2.textContent="面板";
+  b2.onclick=function(){$("panel").classList.toggle("open");};row.appendChild(b2);
+  var b3=document.createElement("button");b3.textContent="联系作者";
+  b3.id="btnContact";row.appendChild(b3); }
+function syncStatus(){ Object.keys(statusBtns).forEach(function(k){
+  statusBtns[k].classList.toggle("on",!!S[k]); }); }
+/* ---- 绘图交互 ---- */
+var pendingNum=null,offsetTarget=null,spaceDown=false;
+function opt(id){ return $(id).value; }
+function curStyle(e){ e.color=opt("optColor");e.width=+opt("optWidth");e.layer=S.curLayer;return e; }
+function constrain(p){ if(S.snapPt)return {x:S.snapPt.x,y:S.snapPt.y};
+  var last=S.temp[S.temp.length-1];
+  if(last&&S.ortho){ if(Math.abs(p.x-last.x)>=Math.abs(p.y-last.y))p={x:p.x,y:last.y};
+    else p={x:last.x,y:p.y}; }
+  else if(last&&S.polar){ var d=XH.dist(last,p),a=Math.atan2(p.y-last.y,p.x-last.x);
+    var step=Math.PI/12;a=Math.round(a/step)*step;
+    p={x:last.x+d*Math.cos(a),y:last.y+d*Math.sin(a)}; }
+  if(S.gridSnap){ var g=gridStep();p={x:Math.round(p.x/g)*g,y:Math.round(p.y/g)*g}; }
+  return p; }
+function commit(e){ XH.snapshot();var ne=XH.addEnt(curStyle(e));draw();return ne; }
+function needSel(){ if(!S.sel.length){toast("先用「选择」工具选中图形，再用修改工具");setTool("select");return false;}return true; }
+function applyTransform(fn,scaleF,mirror,keepOriginal){ XH.snapshot();
+  if(keepOriginal){ var news=selEnts().map(function(e){var c=XH.clone(e);delete c.id;
+      XH.transformEnt(c,fn,scaleF,mirror);return XH.addEnt(c);});
+    S.sel=news.map(function(e){return e.id;}); }
+  else selEnts().forEach(function(e){XH.transformEnt(e,fn,scaleF,mirror);});
+  refreshProps();draw(); }
+function applyPoint(rawP){ var p=constrain(rawP),t=S.tool;
+  switch(t){
+    case "point": commit({type:"point",x:p.x,y:p.y}); setPrompt("点 PO：继续点击放置，Esc 结束"); break;
+    case "text": commit({type:"text",x:p.x,y:p.y,text:opt("optText")||"文字",size:+opt("optTextSize")||12});
+      setPrompt("文字 T：继续点击放置"); break;
+    case "line": if(!S.temp.length){S.temp=[p];setPrompt("直线：指定下一点（输长度或坐标，Esc 结束）");}
+      else { commit({type:"line",x1:S.temp[0].x,y1:S.temp[0].y,x2:p.x,y2:p.y});S.temp=[p]; } break;
+    case "polyline": case "spline": case "hatch":
+      S.temp.push(p);setPrompt((t==="polyline"?"多段线":t==="spline"?"样条":"填充")+"：已定 "+S.temp.length+" 点，回车/完成结束"+(t==="polyline"?"，输 C 闭合":"")); break;
+    case "circle": if(!S.temp.length){S.temp=[p];setPrompt("圆：指定半径点，或输入半径数字");}
+      else { var r=XH.dist(S.temp[0],p);if(r>0.01)commit({type:"circle",cx:S.temp[0].x,cy:S.temp[0].y,r:r});
+        S.temp=[];setPrompt(PROMPTS.circle); } break;
+    case "polygon": if(!S.temp.length){S.temp=[p];setPrompt("多边形：指定外接圆半径点，或输半径");}
+      else { var r2=XH.dist(S.temp[0],p);
+        if(r2>0.01)commit({type:"polygon",cx:S.temp[0].x,cy:S.temp[0].y,r:r2,
+          n:Math.max(3,Math.min(64,+opt("optSides")||6)),rot:Math.atan2(p.y-S.temp[0].y,p.x-S.temp[0].x)});
+        S.temp=[];setPrompt(PROMPTS.polygon); } break;
+    case "arc": S.temp.push(p);
+      if(S.temp.length===1)setPrompt("圆弧：指定起点");
+      else if(S.temp.length===2)setPrompt("圆弧：指定终点（逆时针）");
+      else { var c=S.temp[0],rr=XH.dist(c,S.temp[1]);
+        if(rr>0.01)commit({type:"arc",cx:c.x,cy:c.y,r:rr,
+          a1:Math.atan2(S.temp[1].y-c.y,S.temp[1].x-c.x),
+          a2:Math.atan2(p.y-c.y,p.x-c.x)});
+        S.temp=[];setPrompt(PROMPTS.arc); } break;
+    case "rect": if(!S.temp.length){S.temp=[p];setPrompt("矩形：指定对角点，或输宽度再输高度");}
+      else { var a=S.temp[0];
+        commit({type:"rect",x:Math.min(a.x,p.x),y:Math.min(a.y,p.y),
+          w:Math.abs(p.x-a.x),h:Math.abs(p.y-a.y),rad:+opt("optFillet")||0});
+        S.temp=[];pendingNum=null;setPrompt(PROMPTS.rect); } break;
+    case "ellipse": S.temp.push(p);
+      if(S.temp.length===1)setPrompt("椭圆：指定长半轴端点，或输长半轴");
+      else if(S.temp.length===2)setPrompt("椭圆：指定短半轴端点，或输短半轴");
+      else { var c2=S.temp[0],rx=XH.dist(c2,S.temp[1]),ry=Math.abs(p.y-c2.y)||XH.dist(c2,p);
+        if(rx>0.01&&ry>0.01)commit({type:"ellipse",cx:c2.x,cy:c2.y,rx:rx,ry:ry,
+          rot:Math.atan2(S.temp[1].y-c2.y,S.temp[1].x-c2.x)});
+        S.temp=[];pendingNum=null;setPrompt(PROMPTS.ellipse); } break;
+    case "dimLinear": S.temp.push(p);
+      if(S.temp.length===1)setPrompt("线性标注：指定第二点");
+      else if(S.temp.length===2)setPrompt("线性标注：点标注线位置（决定偏移方向）");
+      else { var p1=S.temp[0],p2=S.temp[1];
+        var dx=p2.x-p1.x,dy=p2.y-p1.y,L=Math.hypot(dx,dy)||1;
+        var off=((p.x-p1.x)*(-dy/L)+(p.y-p1.y)*(dx/L));
+        commit({type:"dim",kind:"linear",x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,off:off||18,layer:"标注"});
+        S.temp=[];setPrompt(PROMPTS.dimLinear); } break;
+    case "dimRadius": case "dimDiameter": {
+      var e=XH.pick(p,8/S.view.scale+3);
+      if(e&&(e.type==="circle"||e.type==="arc")){ XH.snapshot();
+        XH.addEnt({type:"dim",kind:t==="dimRadius"?"radius":"diameter",cx:e.cx,cy:e.cy,r:e.r,
+          ang:Math.atan2(p.y-e.cy,p.x-e.cx),layer:"标注",color:"#e8a13a",width:1});
+        draw();toast("标注已添加："+XH.dimText(S.entities[S.entities.length-1])); }
+      else toast("请点在一个圆或圆弧上"); break; }
+    case "dimAngular": S.temp.push(p);
+      if(S.temp.length===1)setPrompt("角度标注：指定第一条边上的点");
+      else if(S.temp.length===2)setPrompt("角度标注：指定第二条边上的点");
+      else { commit({type:"dim",kind:"angular",cx:S.temp[0].x,cy:S.temp[0].y,
+          x1:S.temp[1].x,y1:S.temp[1].y,x2:p.x,y2:p.y,layer:"标注"});
+        S.temp=[];setPrompt(PROMPTS.dimAngular); } break;
+    case "move": case "copy": if(!needSel())return;
+      if(!S.temp.length){S.temp=[p];setPrompt((t==="move"?"移动":"复制")+"：指定目标点（或输距离）");}
+      else { var ddx=p.x-S.temp[0].x,ddy=p.y-S.temp[0].y;
+        applyTransform(function(q){return{x:q.x+ddx,y:q.y+ddy};},1,false,t==="copy");
+        S.temp=[];setPrompt(PROMPTS[t]); } break;
+    case "rotate": if(!needSel())return;
+      if(!S.temp.length){S.temp=[p];setPrompt("旋转：点方向点，或输入角度数字（度）");}
+      else { doRotate(Math.atan2(p.y-S.temp[0].y,p.x-S.temp[0].x)); } break;
+    case "scale": if(!needSel())return;
+      if(!S.temp.length){S.temp=[p];setPrompt("缩放：输入比例数字（如 2 放大一倍，0.5 缩小）");}
+      else setPrompt("缩放：请在命令行输入比例数字回车"); break;
+    case "mirror": if(!needSel())return;
+      if(!S.temp.length){S.temp=[p];setPrompt("镜像：指定镜像线第二点");}
+      else { var m1=S.temp[0],m2=p,mdx=m2.x-m1.x,mdy=m2.y-m1.y,ml2=mdx*mdx+mdy*mdy||1;
+        applyTransform(function(q){ var tt=((q.x-m1.x)*mdx+(q.y-m1.y)*mdy)/ml2;
+          var fx=m1.x+tt*mdx,fy=m1.y+tt*mdy;return{x:2*fx-q.x,y:2*fy-q.y};},1,true,false);
+        S.temp=[];setPrompt(PROMPTS.mirror); } break;
+    case "offset": if(!offsetTarget){ var oe=XH.pick(p,8/S.view.scale+3);
+        if(oe){offsetTarget=oe;setPrompt("偏移：点偏移到哪一侧（距离按点击位置，或输距离数字）");}
+        else toast("请点选要偏移的图形（线/圆/矩形/多段线）"); }
+      else { doOffset(p,XH.distEnt(offsetTarget,p)); } break;
+    case "trim": { var te=XH.pick(p,8/S.view.scale+3);
+      if(!te){toast("请点击要修剪的线段");break;}
+      var pieces=XH.trimEnt(te,p);
+      if(pieces===null){toast("这类图形暂不能修剪（支持直线/多段线/圆/圆弧），或没有交点可剪");}
+      else { XH.snapshot();
+        S.entities=S.entities.filter(function(x){return x.id!==te.id;});
+        pieces.forEach(function(pc){XH.addEnt(pc);});
+        S.sel=[];refreshProps();draw();
+        toast(pieces.length?"已修剪，保留 "+pieces.length+" 段":"整段已剪掉"); } break; }
+    case "extend": { var ee=XH.pick(p,8/S.view.scale+3);
+      if(!ee||ee.type!=="line"){toast("延伸只支持直线：点击靠近要延伸一端的位置");break;}
+      XH.snapshot();
+      if(XH.extendEnt(ee,p)){draw();toast("已延伸到最近的边界");}
+      else {XH.undo();toast("那个方向没有可延伸到的边界图形");} break; }
+  }
+  draw(); }
+function doRotate(a){ var c=S.temp[0],cos=Math.cos(a),sin=Math.sin(a);
+  applyTransform(function(q){ var x=q.x-c.x,y=q.y-c.y;
+    return{x:c.x+x*cos-y*sin,y:c.y+x*sin+y*cos};},1,false,false);
+  S.temp=[];setPrompt(PROMPTS.rotate);toast("已旋转 "+Math.round(a*180/Math.PI)+"°"); }
+function doScale(f){ var c=S.temp[0];
+  applyTransform(function(q){return{x:c.x+(q.x-c.x)*f,y:c.y+(q.y-c.y)*f};},Math.abs(f),false,false);
+  S.temp=[];setPrompt(PROMPTS.scale);toast("已缩放为 "+f+" 倍"); }
+function doOffset(sidePt,d){ if(d<0.01){toast("偏移距离太小");return;}
+  var ne=XH.offsetEnt(offsetTarget,sidePt,d);
+  if(!ne){toast("这类图形暂不支持偏移");offsetTarget=null;return;}
+  XH.snapshot();XH.addEnt(ne);offsetTarget=null;draw();
+  setPrompt(PROMPTS.offset);toast("已偏移 "+Math.round(d*10)/10+" 单位"); }
+function finishTool(closeIt){ var t=S.tool;
+  if(t==="polyline"&&S.temp.length>=2){ commit({type:"polyline",pts:S.temp.slice(),closed:!!closeIt}); }
+  else if(t==="spline"&&S.temp.length>=2){ commit({type:"spline",pts:S.temp.slice()}); }
+  else if(t==="hatch"&&S.temp.length>=3){ commit({type:"hatch",pts:S.temp.slice(),
+    pattern:opt("optPattern"),spacing:+opt("optSpacing")||8}); }
+  else if(S.temp.length) toast("点数不够，未生成图形");
+  S.temp=[];previewEnt=null;setPrompt(PROMPTS[t]||"命令：");draw(); }
+function numericInput(n){ var t=S.tool,last=S.temp[S.temp.length-1];
+  if(t==="rotate"&&S.temp.length===1){doRotate(n*Math.PI/180);return true;}
+  if(t==="scale"&&S.temp.length===1){if(n!==0)doScale(n);return true;}
+  if(t==="offset"&&offsetTarget){doOffset(S.mouse,n);return true;}
+  if((t==="circle"||t==="polygon")&&S.temp.length===1){
+    applyPoint({x:S.temp[0].x+n,y:S.temp[0].y});return true;}
+  if(t==="arc"&&S.temp.length===1){applyPoint({x:S.temp[0].x+n,y:S.temp[0].y});return true;}
+  if(t==="arc"&&S.temp.length===2){ var c=S.temp[0],r=XH.dist(c,S.temp[1]),a=n*Math.PI/180;
+    applyPoint({x:c.x+r*Math.cos(a),y:c.y+r*Math.sin(a)});return true;}
+  if(t==="rect"&&S.temp.length===1){ if(pendingNum===null){pendingNum=n;
+      setPrompt("矩形：宽度 "+n+"，再输入高度数字");return true;}
+    var a2=S.temp[0];applyPoint({x:a2.x+pendingNum,y:a2.y+n});return true;}
+  if(t==="ellipse"&&S.temp.length>=1){ var c2=S.temp[0];
+    if(S.temp.length===1){applyPoint({x:c2.x+n,y:c2.y});return true;}
+    applyPoint({x:c2.x,y:c2.y+n});return true;}
+  if(last){ var dir=Math.atan2(S.mouse.y-last.y,S.mouse.x-last.x);
+    if(XH.dist(last,S.mouse)<0.01)dir=0;
+    applyPoint({x:last.x+n*Math.cos(dir),y:last.y+n*Math.sin(dir)});return true;}
+  return false; }
+function updatePreview(){ previewEnt=null;var p=constrain(S.mouse),t=S.tool;
+  if(!S.temp.length)return;
+  var a=S.temp[0];
+  if(t==="line")previewEnt={type:"line",x1:a.x,y1:a.y,x2:p.x,y2:p.y,layer:S.curLayer,color:"#ffb020",width:2};
+  else if(t==="circle")previewEnt={type:"circle",cx:a.x,cy:a.y,r:XH.dist(a,p),layer:S.curLayer,color:"#ffb020",width:2};
+  else if(t==="polygon")previewEnt={type:"polygon",cx:a.x,cy:a.y,r:XH.dist(a,p),
+    n:+opt("optSides")||6,rot:Math.atan2(p.y-a.y,p.x-a.x),layer:S.curLayer,color:"#ffb020",width:2};
+  else if(t==="rect")previewEnt={type:"rect",x:Math.min(a.x,p.x),y:Math.min(a.y,p.y),
+    w:Math.abs(p.x-a.x),h:Math.abs(p.y-a.y),rad:+opt("optFillet")||0,layer:S.curLayer,color:"#ffb020",width:2};
+  else if(t==="polyline"||t==="hatch")previewEnt={type:"polyline",pts:S.temp.concat([p]),
+    closed:t==="hatch",layer:S.curLayer,color:"#ffb020",width:2};
+  else if(t==="spline")previewEnt={type:"spline",pts:S.temp.concat([p]),layer:S.curLayer,color:"#ffb020",width:2};
+  else if(t==="arc"&&S.temp.length>=2)previewEnt={type:"arc",cx:a.x,cy:a.y,r:XH.dist(a,S.temp[1]),
+    a1:Math.atan2(S.temp[1].y-a.y,S.temp[1].x-a.x),a2:Math.atan2(p.y-a.y,p.x-a.x),
+    layer:S.curLayer,color:"#ffb020",width:2};
+  else if(t==="ellipse"&&S.temp.length>=2)previewEnt={type:"ellipse",cx:a.x,cy:a.y,
+    rx:XH.dist(a,S.temp[1]),ry:Math.abs(p.y-a.y)||1,
+    rot:Math.atan2(S.temp[1].y-a.y,S.temp[1].x-a.x),layer:S.curLayer,color:"#ffb020",width:2};
+  else if(t==="dimLinear"&&S.temp.length===1)previewEnt={type:"line",x1:a.x,y1:a.y,x2:p.x,y2:p.y,layer:"标注",color:"#ffb020",width:1};
+  else if((t==="move"||t==="copy"||t==="mirror")&&S.temp.length===1)
+    previewEnt={type:"line",x1:a.x,y1:a.y,x2:p.x,y2:p.y,layer:S.curLayer,color:"#ffb020",width:1}; }
+/* 指针事件 */
+var pointers={},panning=null,boxStart=null,pinch=null,downPos=null,downTime=0;
+cv.addEventListener("pointerdown",function(ev){ cv.setPointerCapture(ev.pointerId);
+  pointers[ev.pointerId]={x:ev.offsetX,y:ev.offsetY};
+  downPos={x:ev.offsetX,y:ev.offsetY};downTime=Date.now();
+  if(Object.keys(pointers).length===2){ var ps=Object.values(pointers);
+    pinch={d:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y),
+      cx:(ps[0].x+ps[1].x)/2,cy:(ps[0].y+ps[1].y)/2};panning=null;boxStart=null;return; }
+  if(S.tool==="pan"||ev.button===1||spaceDown){ panning={x:ev.offsetX,y:ev.offsetY};return; }
+  if(S.tool==="select"){ boxStart={x:ev.offsetX,y:ev.offsetY,shift:ev.shiftKey};return; }
+  var w=s2w(ev.offsetX,ev.offsetY);S.mouse=w;updateSnap(w);applyPoint(w); });
+cv.addEventListener("pointermove",function(ev){
+  if(pointers[ev.pointerId])pointers[ev.pointerId]={x:ev.offsetX,y:ev.offsetY};
+  if(pinch&&Object.keys(pointers).length===2){ var ps=Object.values(pointers);
+    var d=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);
+    var cx=(ps[0].x+ps[1].x)/2,cy=(ps[0].y+ps[1].y)/2;
+    if(pinch.d>0)zoomAt(cx,cy,d/pinch.d);
+    S.view.ox+=cx-pinch.cx;S.view.oy+=cy-pinch.cy;
+    pinch={d:d,cx:cx,cy:cy};draw();return; }
+  var w=s2w(ev.offsetX,ev.offsetY);S.mouse=w;updateSnap(w);
+  $("coord").textContent="X "+w.x.toFixed(1)+" , Y "+w.y.toFixed(1)+
+    (S.temp.length?"  距上点 "+XH.dist(S.temp[S.temp.length-1],w).toFixed(1):"");
+  if(panning){ S.view.ox+=ev.offsetX-panning.x;S.view.oy+=ev.offsetY-panning.y;
+    panning={x:ev.offsetX,y:ev.offsetY};draw();return; }
+  if(boxStart){ boxSel={x1:boxStart.x,y1:boxStart.y,x2:ev.offsetX,y2:ev.offsetY};draw();return; }
+  updatePreview();draw(); });
+cv.addEventListener("pointerup",function(ev){ delete pointers[ev.pointerId];
+  if(Object.keys(pointers).length<2)pinch=null;
+  if(panning){panning=null;return;}
+  if(boxStart){ var moved=Math.hypot(ev.offsetX-boxStart.x,ev.offsetY-boxStart.y);
+    if(moved<5){ var w=s2w(ev.offsetX,ev.offsetY);
+      var e=XH.pick(w,8/S.view.scale+3);
+      if(e){ if(boxStart.shift){ var i=S.sel.indexOf(e.id);
+          if(i>=0)S.sel.splice(i,1);else S.sel.push(e.id); }
+        else S.sel=[e.id]; }
+      else if(!boxStart.shift)S.sel=[]; }
+    else { var a=s2w(Math.min(boxStart.x,ev.offsetX),Math.max(boxStart.y,ev.offsetY));
+      var b=s2w(Math.max(boxStart.x,ev.offsetX),Math.min(boxStart.y,ev.offsetY));
+      var ids=S.entities.filter(function(e){ var l=XH.layerOf(e.layer);
+        if(l&&(!l.on||l.lock))return false; var bb=XH.bbox(e); if(!bb)return false;
+        return bb.x1>=a.x&&bb.x2<=b.x&&bb.y1>=a.y&&bb.y2<=b.y; })
+        .map(function(e){return e.id;});
+      S.sel=boxStart.shift?Array.from(new Set(S.sel.concat(ids))):ids;
+      toast("框选 "+ids.length+" 个图形"); }
+    boxStart=null;boxSel=null;refreshProps();draw(); } });
+cv.addEventListener("pointercancel",function(ev){delete pointers[ev.pointerId];pinch=null;panning=null;boxStart=null;boxSel=null;draw();});
+cv.addEventListener("wheel",function(ev){ ev.preventDefault();
+  zoomAt(ev.offsetX,ev.offsetY,ev.deltaY<0?1.13:0.885); },{passive:false});
+cv.addEventListener("dblclick",function(){ finishTool(false); });
+cv.addEventListener("contextmenu",function(ev){ ev.preventDefault(); finishTool(false); });
+function updateSnap(w){ var from=S.temp[S.temp.length-1]||null;
+  var s=XH.snapPoints(w,from,12/S.view.scale);
+  S.snapPt=s?s.p:null;S.snapKind=s?s.k:"";
+  var tag=$("snapTag");
+  if(s){tag.style.display="block";tag.textContent="捕捉："+s.k;}
+  else tag.style.display="none"; }
+/* ---- 命令行 ---- */
+var ALIAS={L:"line",LINE:"line",PL:"polyline",PLINE:"polyline",C:"circle",CIRCLE:"circle",
+ A:"arc",ARC:"arc",REC:"rect",RECTANG:"rect",POL:"polygon",POLYGON:"polygon",
+ EL:"ellipse",ELLIPSE:"ellipse",SPL:"spline",SPLINE:"spline",PO:"point",POINT:"point",
+ H:"hatch",HATCH:"hatch",T:"text",TEXT:"text",MTEXT:"text",
+ DLI:"dimLinear",DIMLINEAR:"dimLinear",DRA:"dimRadius",DIMRADIUS:"dimRadius",
+ DDI:"dimDiameter",DIMDIAMETER:"dimDiameter",DAN:"dimAngular",DIMANGULAR:"dimAngular",
+ M:"move",MOVE:"move",CO:"copy",CP:"copy",COPY:"copy",RO:"rotate",ROTATE:"rotate",
+ SC:"scale",SCALE:"scale",MI:"mirror",MIRROR:"mirror",O:"offset",OFFSET:"offset",
+ TR:"trim",TRIM:"trim",EX:"extend",EXTEND:"extend",V:"select",SELECT:"select",P:"pan",PAN:"pan"};
+function parseCoord(s){ var m;
+  if(m=s.match(/^@(-?\d+(?:\.\d+)?)\s*<\s*(-?\d+(?:\.\d+)?)$/)){
+    var base=S.temp[S.temp.length-1]||{x:0,y:0},d=+m[1],a=+m[2]*Math.PI/180;
+    return{x:base.x+d*Math.cos(a),y:base.y+d*Math.sin(a)}; }
+  if(m=s.match(/^@(-?\d+(?:\.\d+)?)\s*[,，]\s*(-?\d+(?:\.\d+)?)$/)){
+    var base2=S.temp[S.temp.length-1]||{x:0,y:0};
+    return{x:base2.x+ +m[1],y:base2.y+ +m[2]}; }
+  if(m=s.match(/^(-?\d+(?:\.\d+)?)\s*[,，]\s*(-?\d+(?:\.\d+)?)$/))
+    return{x:+m[1],y:+m[2]};
+  return null; }
+function execCmd(raw){ var s=String(raw||"").trim(); if(!s){finishTool(false);return;}
+  var up=s.toUpperCase();
+  if(up==="C"&&S.tool==="polyline"&&S.temp.length>=3){finishTool(true);return;}
+  if(up==="CLOSE"||up==="闭合"){finishTool(true);return;}
+  if(up==="U"||up==="UNDO"){ if(XH.undo()){refreshLayers();refreshProps();draw();toast("已撤销");} return; }
+  if(up==="REDO"){ if(XH.redo()){refreshLayers();refreshProps();draw();toast("已重做");} return; }
+  if(up==="E"||up==="ERASE"||up==="DEL"){deleteSel();return;}
+  if(up==="ALL"){selectAll();return;}
+  if(up==="Z"||up==="ZOOM"||up==="FIT"){fitView();toast("已适应窗口");return;}
+  if(up==="GRID"){S.gridOn=!S.gridOn;syncStatus();draw();return;}
+  if(up==="ORTHO"){S.ortho=!S.ortho;if(S.ortho)S.polar=false;syncStatus();draw();return;}
+  if(up==="OSNAP"){S.snapOn=!S.snapOn;syncStatus();draw();return;}
+  if(up==="LA"||up==="LAYER"){openPanel("layers");return;}
+  if(up==="AI"){openPanel("ai");return;}
+  if(up==="SAVE"){download("晓寒制图工程.json",XH.toProject(),"application/json");return;}
+  if(up==="DXF"){download("晓寒制图.dxf",XH.toDXF());toast("DXF 已导出");return;}
+  if(up==="SVG"){download("晓寒制图.svg",XH.toSVG(false),"image/svg+xml");return;}
+  if(up==="PNG"){exportPNG(false);return;}
+  if(up==="HELP"||up==="?"){$("helpModal").classList.add("on");return;}
+  if(up==="ESC"){S.temp=[];offsetTarget=null;previewEnt=null;setTool("select");return;}
+  var coord=parseCoord(s);
+  if(coord){ S.snapPt=null;applyPoint(coord);return; }
+  if(/^-?\d+(?:\.\d+)?$/.test(s)){ if(!numericInput(parseFloat(s)))
+    toast("这个数字现在没地方用：先选工具并定第一点"); return; }
+  var tokens=s.split(/\s+/),head=tokens[0].toUpperCase();
+  if(ALIAS[head]){ setTool(ALIAS[head]);
+    for(var i=1;i<tokens.length;i++){ var c=parseCoord(tokens[i]);
+      if(c){S.snapPt=null;applyPoint(c);}
+      else if(/^-?\d+(?:\.\d+)?$/.test(tokens[i]))numericInput(parseFloat(tokens[i])); }
+    return; }
+  toast("不认识的命令「"+s+"」。常用：L 直线 C 圆 REC 矩形，输 HELP 看命令表"); }
+/* ---- 图层面板 ---- */
+function refreshLayers(){ var box=$("layerList");box.innerHTML="";
+  S.layers.forEach(function(l){ var row=document.createElement("div");
+    row.className="layerRow"+(l.name===S.curLayer?" cur":"");
+    var color=document.createElement("input");color.type="color";color.value=l.color;
+    color.title="图层颜色";color.oninput=function(){l.color=color.value;draw();};
+    var nm=document.createElement("button");nm.className="nm";nm.textContent=l.name;
+    nm.style.textAlign="left";nm.title="设为当前层";
+    nm.onclick=function(){S.curLayer=l.name;$("optColor").value=l.color;
+      refreshLayers();draw();toast("当前层："+l.name);};
+    var eye=document.createElement("button");eye.textContent=l.on?"👁":"🚫";
+    eye.title="显示/隐藏";eye.onclick=function(){l.on=!l.on;refreshLayers();draw();};
+    var lock=document.createElement("button");lock.textContent=l.lock?"🔒":"🔓";
+    lock.title="锁定/解锁";lock.onclick=function(){l.lock=!l.lock;refreshLayers();draw();};
+    var cnt=document.createElement("span");cnt.className="hint";cnt.style.textAlign="center";
+    cnt.textContent=S.entities.filter(function(e){return e.layer===l.name;}).length;
+    var del=document.createElement("button");del.textContent="✕";del.title="删除图层";
+    del.onclick=function(){ if(l.name==="0"){toast("0 层不能删除");return;}
+      var n=S.entities.filter(function(e){return e.layer===l.name;}).length;
+      XH.snapshot();
+      S.entities.forEach(function(e){if(e.layer===l.name)e.layer="0";});
+      S.layers=S.layers.filter(function(x){return x.name!==l.name;});
+      if(S.curLayer===l.name)S.curLayer="0";
+      refreshLayers();draw();toast("图层已删除，"+n+" 个图形移到 0 层"); };
+    row.appendChild(color);row.appendChild(nm);row.appendChild(eye);
+    row.appendChild(lock);row.appendChild(cnt);row.appendChild(del);
+    box.appendChild(row); }); }
+/* ---- 特性面板 ---- */
+var TYPE_NAMES={line:"直线",circle:"圆",arc:"圆弧",rect:"矩形",polyline:"多段线",
+ polygon:"多边形",ellipse:"椭圆",spline:"样条",point:"点",hatch:"填充",text:"文字",dim:"标注"};
+var FIELDS={line:[["x1","起点X"],["y1","起点Y"],["x2","终点X"],["y2","终点Y"]],
+ circle:[["cx","圆心X"],["cy","圆心Y"],["r","半径"]],
+ arc:[["cx","圆心X"],["cy","圆心Y"],["r","半径"]],
+ rect:[["x","左下X"],["y","左下Y"],["w","宽"],["h","高"],["rad","圆角"]],
+ polygon:[["cx","中心X"],["cy","中心Y"],["r","外接圆半径"],["n","边数"]],
+ ellipse:[["cx","中心X"],["cy","中心Y"],["rx","长半轴"],["ry","短半轴"]],
+ point:[["x","X"],["y","Y"]],text:[["x","X"],["y","Y"],["size","字高"]]};
+function refreshProps(){ var box=$("propsBody"),sel=selEnts();
+  if(!sel.length){ box.innerHTML='<p class="hint">未选中图形。用「选择」工具点选，或拖动框选；Shift 加选。</p>';return; }
+  box.innerHTML="";
+  var info=document.createElement("p");info.className="hint";
+  if(sel.length===1){ var e=sel[0],b=XH.bbox(e);
+    info.textContent="已选："+(TYPE_NAMES[e.type]||e.type)+
+      (b?"，范围 "+(b.x2-b.x1).toFixed(1)+" x "+(b.y2-b.y1).toFixed(1):"")+
+      (e.type==="line"?"，长度 "+XH.dist({x:e.x1,y:e.y1},{x:e.x2,y:e.y2}).toFixed(1):"")+
+      (e.type==="dim"?"，尺寸 "+XH.dimText(e):""); }
+  else info.textContent="已选 "+sel.length+" 个图形，可批量改图层/颜色/线宽。";
+  box.appendChild(info);
+  var grid=document.createElement("div");grid.className="propGrid mt";
+  function cell(label,el){ var d=document.createElement("div");
+    var lb=document.createElement("label");lb.textContent=label;
+    d.appendChild(lb);d.appendChild(el);grid.appendChild(d); }
+  var layerSel=document.createElement("select");
+  S.layers.forEach(function(l){ var o=document.createElement("option");
+    o.value=l.name;o.textContent=l.name;layerSel.appendChild(o); });
+  layerSel.value=sel[0].layer;
+  layerSel.onchange=function(){ XH.snapshot();
+    sel.forEach(function(e){e.layer=layerSel.value;});
+    refreshLayers();draw();toast("已移到图层「"+layerSel.value+"」"); };
+  cell("图层",layerSel);
+  var colorIn=document.createElement("input");colorIn.type="color";colorIn.value=sel[0].color||"#ffffff";
+  colorIn.oninput=function(){ sel.forEach(function(e){e.color=colorIn.value;});draw(); };
+  colorIn.onchange=function(){XH.snapshot();};
+  cell("颜色",colorIn);
+  var widthSel=document.createElement("select");
+  [1,2,3,5].forEach(function(w){ var o=document.createElement("option");
+    o.value=w;o.textContent="线宽 "+w;widthSel.appendChild(o); });
+  widthSel.value=sel[0].width||2;
+  widthSel.onchange=function(){ XH.snapshot();
+    sel.forEach(function(e){e.width=+widthSel.value;});draw(); };
+  cell("线宽",widthSel);
+  if(sel.length===1){ var e1=sel[0];
+    (FIELDS[e1.type]||[]).forEach(function(f){ var inp=document.createElement("input");
+      inp.type="number";inp.step="any";inp.value=Math.round((e1[f[0]]||0)*100)/100;
+      inp.onchange=function(){ XH.snapshot();e1[f[0]]=parseFloat(inp.value)||0;
+        refreshProps();draw(); };
+      cell(f[1],inp); });
+    if(e1.type==="text"){ var ti=document.createElement("input");ti.value=e1.text||"";
+      ti.onchange=function(){XH.snapshot();e1.text=ti.value;draw();};
+      cell("文字内容",ti); }
+    if(e1.type==="polyline"){ var cb=document.createElement("button");
+      cb.textContent=e1.closed?"打开多段线":"闭合多段线";cb.style.width="100%";
+      cb.onclick=function(){XH.snapshot();e1.closed=!e1.closed;refreshProps();draw();};
+      cell("闭合状态",cb); }
+    if(e1.type==="hatch"){ var ps=document.createElement("select");
+      [["diag","斜线"],["cross","交叉"],["grid","网格"],["dot","圆点"],["solid","实心"]]
+        .forEach(function(p){var o=document.createElement("option");o.value=p[0];o.textContent=p[1];ps.appendChild(o);});
+      ps.value=e1.pattern||"diag";
+      ps.onchange=function(){XH.snapshot();e1.pattern=ps.value;draw();};
+      cell("填充图案",ps); } }
+  box.appendChild(grid);
+  var row=document.createElement("div");row.className="row2 mt";
+  var dup=mkBtn("⧉","复制一份",function(){ XH.snapshot();
+    var news=selEnts().map(function(e){var c=XH.clone(e);delete c.id;
+      XH.transformEnt(c,function(q){return{x:q.x+20,y:q.y+20};},1,false);
+      return XH.addEnt(c);});
+    S.sel=news.map(function(e){return e.id;});refreshProps();draw(); });
+  var del=mkBtn("🗑","删除选中",deleteSel);
+  row.appendChild(dup);row.appendChild(del);box.appendChild(row); }
+/* ---- AI 面板 ---- */
+function aiLog(msg){ var el=$("aiLog");
+  el.textContent=(el.textContent.indexOf("就绪")>=0?"":el.textContent+"\n")+msg;
+  el.scrollTop=el.scrollHeight; }
+var AI_EXAMPLES=["画一个100x50矩形带圆角10","画一个直径80的圆带中心线",
+ "法兰 外径160 内径60 6个孔","齿轮 16齿 半径70",
+ "画一个房子 宽180 高110","户型 宽320 高240",
+ "楼梯 8级","六边形 边长40",
+ "同心圆 4个 半径20 间距18","椭圆 长轴160 短轴90"];
+function buildAI(){ var chips=$("aiChips");
+  AI_EXAMPLES.forEach(function(s){ var b=document.createElement("button");
+    b.textContent=s;b.onclick=function(){$("aiInput").value=s;};chips.appendChild(b); });
+  $("btnAiGen").onclick=function(){ var text=$("aiInput").value.trim();
+    if(!text){toast("先写一句想画什么，或点示例");return;}
+    XH.snapshot();var r=XH.aiParse(text);
+    if(r.made.length){ refreshLayers();fitView(); }
+    aiLog("「"+text+"」→ 生成 "+r.made.length+" 个图元："+r.notes.join("；"));
+    if(!r.made.length)XH.undo(); draw(); };
+  $("btnAiClear").onclick=function(){$("aiInput").value="";};
+  $("aiTh").oninput=function(){$("aiThVal").textContent=this.value;};
+  $("btnAiTrace").onclick=function(){ var f=$("aiImgFile").files[0];
+    if(!f){toast("先选择一张图片（线稿/标志效果最好）");return;}
+    var img=new Image();
+    img.onload=function(){ var maxSide=420;
+      var sc=Math.min(1,maxSide/Math.max(img.width,img.height));
+      var w=Math.max(2,Math.round(img.width*sc)),h=Math.max(2,Math.round(img.height*sc));
+      var c=document.createElement("canvas");c.width=w;c.height=h;
+      var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);
+      g.drawImage(img,0,0,w,h);
+      var data=g.getImageData(0,0,w,h).data,th=+$("aiTh").value;
+      var bin=new Uint8Array(w*h);
+      for(var i=0;i<w*h;i++){ var lum=0.299*data[i*4]+0.587*data[i*4+1]+0.114*data[i*4+2];
+        bin[i]=lum<th?1:0; }
+      var ents=XH.traceToEntities(bin,w,h,+$("aiImgW").value||200);
+      if(!ents.length){ aiLog("描图没提取到轮廓：试着调高阈值，或换一张对比强的线稿图。");
+        toast("没提取到轮廓，调一下阈值再试");return; }
+      XH.snapshot();
+      ents.forEach(function(e){XH.addEnt(e);});
+      refreshLayers();fitView();draw();
+      aiLog("AI描图完成：从图片提取 "+ents.length+" 条可编辑轮廓线（阈值 "+th+"）。");
+      URL.revokeObjectURL(img.src); };
+    img.onerror=function(){toast("图片读取失败，换一张试试");};
+    img.src=URL.createObjectURL(f); };
+  $("btnAiDim").onclick=function(){ XH.snapshot();var made=XH.aiDims();
+    if(!made.length){XH.undo();aiLog("AI补标注：没有可补的（先画圆/矩形，或标注已齐）。");return;}
+    refreshLayers();draw();aiLog("AI补全标注 "+made.length+" 个（圆→半径/直径，矩形→宽高，整图→总尺寸）。"); };
+  $("btnAiOpt").onclick=function(){ var r=XH.aiAnalyze();
+    aiLog("AI优化建议：\n· "+r.tips.join("\n· ")); };
+  $("btnAiFix").onclick=function(){ XH.snapshot();var n=XH.aiFix();
+    if(!n){XH.undo();toast("没有重复或碎线可清理");return;}
+    refreshProps();draw();aiLog("已清理 "+n+" 个重复/碎线图元。"); };
+  $("btnAiCenter").onclick=function(){ var b=XH.allBBox();if(!b){toast("图纸是空的");return;}
+    var dx=-(b.x1+b.x2)/2,dy=-(b.y1+b.y2)/2;XH.snapshot();
+    S.entities.forEach(function(e){XH.transformEnt(e,function(q){return{x:q.x+dx,y:q.y+dy};},1,false);});
+    fitView();aiLog("图形已居中到原点。"); };
+  $("btnLlm").onclick=function(){ var key=$("llmKey").value.trim();
+    var text=$("aiInput").value.trim();
+    if(!text){toast("先在上面写想画什么");return;}
+    if(!key){toast("没填 Key：本地解析可直接用，填自己的 Key 才能用大模型");return;}
+    aiLog("正在调用大模型…");
+    fetch($("llmUrl").value.trim(),{method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+      body:JSON.stringify({model:$("llmModel").value.trim(),temperature:0.2,messages:[
+        {role:"system",content:"你是CAD绘图助手。只输出JSON数组，不要解释。元素格式示例：{\"type\":\"rect\",\"x\":-50,\"y\":-25,\"w\":100,\"h\":50,\"rad\":0} {\"type\":\"circle\",\"cx\":0,\"cy\":0,\"r\":40} {\"type\":\"line\",\"x1\":0,\"y1\":0,\"x2\":100,\"y2\":0} {\"type\":\"polyline\",\"pts\":[{\"x\":0,\"y\":0},{\"x\":50,\"y\":50}],\"closed\":false} {\"type\":\"text\",\"x\":0,\"y\":0,\"text\":\"字\",\"size\":14}。坐标单位毫米，原点居中。"},
+        {role:"user",content:text}]})})
+    .then(function(r){ if(!r.ok)throw new Error("HTTP "+r.status);return r.json(); })
+    .then(function(d){ var content=d.choices[0].message.content;
+      var m=content.match(/\[[\s\S]*\]/); if(!m)throw new Error("模型没返回图形JSON");
+      var arr=JSON.parse(m[0]);XH.snapshot();var n=0;
+      arr.forEach(function(e){ if(e&&e.type){e.layer=e.layer||"轮廓";XH.addEnt(e);n++;} });
+      refreshLayers();fitView();draw();
+      aiLog("大模型生成 "+n+" 个图元。"); })
+    .catch(function(err){ aiLog("大模型调用失败："+err.message+
+      "。常见原因：Key 不对、浏览器跨域拦截、网络问题。本地解析不受影响。"); }); }; }
+/* ---- 主题 / 分享 ---- */
+function buildThemes(){ var g=$("themeGrid");
+  THEMES.forEach(function(t,i){ var b=document.createElement("button");
+    b.textContent=t[0];b.style.background=t[1];
+    b.onclick=function(){ applyTheme(i); };g.appendChild(b); }); }
+function applyTheme(i){ var t=THEMES[i];S.theme=i;
+  document.documentElement.style.setProperty("--accent",t[1]);
+  document.documentElement.style.setProperty("--accent2",t[1]);
+  document.documentElement.style.setProperty("--canvas",t[2]);
+  lightCanvas=(i===THEMES.length-1);
+  document.documentElement.style.setProperty("--grid",lightCanvas?"#dde3ea":"#232833");
+  toast("主题："+t[0]);draw(); }
+function shareText(){ var b=XH.allBBox();
+  return "我用「晓寒制图」画了一张 CAD 图纸：共 "+S.entities.length+" 个图元"+
+    (b?"，尺寸约 "+Math.round(b.x2-b.x1)+"x"+Math.round(b.y2-b.y1)+" 毫米":"")+
+    "。晓寒制图 v1.0.0，HTML 版 CAD，带 AI 绘图助手，联系作者 QQ 710013903"; }
+var SHARE=[["微信","weixin"],["QQ","qq"],["微博","weibo"],["抖音","douyin"],
+ ["快手","kuaishou"],["小红书","xiaohongshu"],["B站","bilibili"],["今日头条","toutiao"],
+ ["知乎","zhihu"],["Telegram","telegram"],["WhatsApp","whatsapp"],["X","x"],["邮件","mail"]];
+function buildShare(){ var g=$("shareGrid");
+  SHARE.forEach(function(s){ var b=document.createElement("button");
+    b.textContent=s[0];b.onclick=function(){ shareTo(s[1],s[0]); };g.appendChild(b); });
+  $("btnCopyShare").onclick=function(){ copyText(shareText()); };
+  $("btnSysShare").onclick=function(){
+    if(navigator.share)navigator.share({title:"晓寒制图",text:shareText()}).catch(function(){});
+    else {copyText(shareText());toast("此浏览器不支持系统分享，已复制文案");} }; }
+function copyText(t){ if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(t).then(function(){toast("分享文案已复制");});
+  else { var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");toast("分享文案已复制");}catch(e){toast(t);}
+    ta.remove(); } }
+function shareTo(kind,name){ var t=encodeURIComponent(shareText());
+  var urls={weibo:"https://service.weibo.com/share/share.php?title="+t,
+    qq:"https://connect.qq.com/widget/shareqq/index.html?title="+t,
+    telegram:"https://t.me/share/url?url=&text="+t,
+    whatsapp:"https://wa.me/?text="+t,
+    x:"https://twitter.com/intent/tweet?text="+t,
+    mail:"mailto:?subject="+encodeURIComponent("晓寒制图图纸")+"&body="+t,
+    zhihu:"https://www.zhihu.com/"};
+  if(urls[kind]){ window.open(urls[kind],"_blank");toast("已打开"+name+"分享页"); }
+  else { copyText(shareText());
+    toast(name+" 没有网页直发接口：文案已复制，打开"+name+"粘贴发送，再附上导出的 PNG 图"); } }
+/* ---- 帮助 / 开发者文档 ---- */
+function buildHelp(){ $("helpBody").innerHTML=
+ '<p>晓寒制图 v1.0.0：参考主流 CAD 的功能布局与操作习惯<b>自研实现</b>，未复制任何厂商商标、图标与界面素材。软件名暂定「晓寒制图」，可改。单位默认毫米。</p>'+
+ '<h4>上手三步</h4><p>1. 左侧选工具在画布点击绘图（手机点按定点）；2. 底部命令行输命令或坐标回车；3. 顶部导出 DXF/SVG/PNG 或保存工程。滚轮/双指缩放，空格+拖动或「平移」工具移动画布。</p>'+
+ '<h4>命令别名（命令行输入）</h4><table><tr><th>命令</th><th>功能</th><th>命令</th><th>功能</th></tr>'+
+ '<tr><td>L / PL</td><td>直线 / 多段线</td><td>C / A</td><td>圆 / 圆弧</td></tr>'+
+ '<tr><td>REC / POL</td><td>矩形 / 多边形</td><td>EL / SPL</td><td>椭圆 / 样条</td></tr>'+
+ '<tr><td>PO / H / T</td><td>点 / 填充 / 文字</td><td>DLI DRA DDI DAN</td><td>线性/半径/直径/角度标注</td></tr>'+
+ '<tr><td>M / CO</td><td>移动 / 复制</td><td>RO / SC / MI</td><td>旋转 / 缩放 / 镜像</td></tr>'+
+ '<tr><td>O / TR / EX</td><td>偏移 / 修剪 / 延伸</td><td>E / ALL / Z</td><td>删除 / 全选 / 适应窗口</td></tr>'+
+ '<tr><td>U / REDO</td><td>撤销 / 重做</td><td>LA / AI / HELP</td><td>图层 / AI面板 / 帮助</td></tr>'+
+ '<tr><td>SAVE DXF SVG PNG</td><td>保存与导出</td><td>GRID ORTHO OSNAP</td><td>栅格 / 正交 / 捕捉开关</td></tr></table>'+
+ '<h4>坐标输入</h4><p><span class="kbd">100,50</span> 绝对坐标；<span class="kbd">@50,0</span> 相对坐标；<span class="kbd">@100&lt;45</span> 相对极坐标（长100角度45°）；只输数字=长度/半径/角度/比例（看当前工具）。命令可带参数，如 <span class="kbd">C 0,0 50</span> 在原点画半径50的圆。</p>'+
+ '<h4>快捷键</h4><table><tr><th>键</th><th>功能</th><th>键</th><th>功能</th></tr>'+
+ '<tr><td>Ctrl+Z / Ctrl+Y</td><td>撤销 / 重做</td><td>Ctrl+S</td><td>保存工程</td></tr>'+
+ '<tr><td>Delete</td><td>删除选中</td><td>Esc</td><td>取消/回选择工具</td></tr>'+
+ '<tr><td>回车</td><td>完成多段线/样条/填充</td><td>F3 / F8</td><td>捕捉 / 正交开关</td></tr>'+
+ '<tr><td>L C A M O T H V</td><td>直线/圆/弧/移动/偏移/文字/填充/选择</td><td>空格+拖动</td><td>平移画布</td></tr></table>'+
+ '<h4>捕捉</h4><p>端点、中点、圆心、交点、垂足、节点自动捕捉，绿色框+顶部标签提示；底部状态栏可关。正交=只走横竖，极轴=15°角度吸附。</p>'+
+ '<h4>AI 功能与边界（如实说明）</h4><p>本地解析支持矩形/圆/法兰/齿轮/房子/户型/楼梯/网格/多边形/椭圆/同心圆/直线/文字等说法，免 Key 免联网；太复杂的描述可能听不懂，会明说。AI描图适合线稿、标志、图纸照片，复杂照片轮廓会碎，请调阈值。AI补标注与优化建议为本地规则分析。大模型 API 需自备 Key，浏览器跨域可能拦截，失败会明说原因。</p>'+
+ '<h4>文件</h4><p>工程 JSON 保存全部图层与图元；DXF 为真 DXF 文本（LINE/CIRCLE/ARC/POLYLINE/TEXT/POINT 等），AutoCAD 等可打开；导入 DXF 支持基础图元（线/圆/弧/多段线/椭圆/文字/点），块、样条、标注实体导入时会跳过。填充导出 DXF 时展开为线条。</p>'+
+ '<h4>版本更新说明</h4><p>v1.0.0（2026-12-30）首版：18 个绘图/标注工具、8 个修改工具、52 个命令别名、图层管理、特性面板、5 类捕捉、正交/极轴/栅格、JSON 工程、DXF/SVG/PNG 导出、DXF 导入、打印预览、AI 自然语言绘图/描图/补标注/优化建议、12 色主题、13 平台分享、手机与折叠屏适配。</p>'+
+ '<p>联系作者 QQ：<b>710013903</b>（点「联系作者」三连可打开开发者文档）</p>'; }
+function buildDev(){ $("devBody").innerHTML=
+ '<p><b>晓寒制图 v1.0.0</b> · 单文件 HTML · 自研实现（参考主流 CAD 功能布局与操作习惯，未复制商标/图标/界面素材）</p>'+
+ '<h4>开发进度</h4><table><tr><th>模块</th><th>状态</th></tr>'+
+ '<tr><td>绘图 12 工具 + 标注 4 种</td><td>完成</td></tr>'+
+ '<tr><td>修改 8 工具（移动/复制/旋转/缩放/镜像/偏移/修剪/延伸）</td><td>完成</td></tr>'+
+ '<tr><td>图层/特性/命令行/捕捉/正交极轴栅格</td><td>完成</td></tr>'+
+ '<tr><td>JSON工程、DXF导出导入、SVG/PNG、打印预览</td><td>完成</td></tr>'+
+ '<tr><td>AI 本地解析/描图/补标注/优化/大模型可选</td><td>完成</td></tr>'+
+ '<tr><td>12主题/13平台分享/折叠屏适配</td><td>完成</td></tr></table>'+
+ '<h4>已知边界</h4><p>DXF 导入跳过块/样条/标注实体；修剪支持直线/多段线/圆/圆弧，延伸支持直线；偏移不支持样条/文字/标注；填充为图案线展开，非关联填充；AI 本地解析为规则理解，非大模型语义。</p>'+
+ '<h4>联系作者</h4><p>QQ：<b>710013903</b></p>'; }
+/* ---- 文件 / 键盘 / 初始化 ---- */
+function bindFiles(){ $("fileOpen").onchange=function(){ var f=this.files[0];if(!f)return;
+    f.text().then(function(t){ try{ XH.snapshot();var n=XH.loadProject(t);
+        refreshLayers();refreshProps();fitView();toast("工程已打开，共 "+n+" 个图元"); }
+      catch(e){ toast("打开失败："+e.message); } }); this.value=""; };
+  $("fileDxf").onchange=function(){ var f=this.files[0];if(!f)return;
+    f.text().then(function(t){ var ents=XH.parseDXF(t);
+      if(!ents.length){toast("DXF 里没解析到基础图元");return;}
+      XH.snapshot();
+      ents.forEach(function(e){ XH.ensureLayer(e.layer||"0");XH.addEnt(e); });
+      refreshLayers();fitView();draw();
+      toast("DXF 导入 "+ents.length+" 个图元"); }); this.value=""; };
+  $("btnAddLayer").onclick=function(){ var name="图层"+(S.layers.length);
+    while(XH.layerOf(name))name=name+"x";
+    var colors=["#e5534b","#3a9be8","#57c98b","#e8a13a","#b07fe8","#4fd8d0"];
+    S.layers.push({name:name,color:colors[S.layers.length%colors.length],on:true,lock:false});
+    S.curLayer=name;refreshLayers();toast("已新建「"+name+"」并设为当前层"); };
+  $("btnAllOn").onclick=function(){ S.layers.forEach(function(l){l.on=true;});
+    refreshLayers();draw(); };
+  $("btnPrintDl").onclick=function(){ exportPNG(true); };
+  $("btnExportDev").onclick=function(){
+    download("晓寒制图-开发者文档.txt","晓寒制图 v1.0.0 开发者文档\n联系作者 QQ 710013903\n"+
+    "模块：绘图/标注/修改/图层/特性/命令行/捕捉/文件/AI/主题/分享 均完成。\n"+
+    "边界：DXF导入跳过块与标注实体；修剪/延伸/偏移支持范围见帮助。\n"); };
+  document.querySelectorAll("[data-close]").forEach(function(b){
+    b.onclick=function(){$(b.dataset.close).classList.remove("on");}; });
+  document.querySelectorAll(".modal").forEach(function(m){
+    m.addEventListener("click",function(ev){ if(ev.target===m)m.classList.remove("on"); }); }); }
+var contactClicks=[];
+function bindContact(){ function hit(ev){ var now=Date.now();
+    contactClicks=contactClicks.filter(function(t){return now-t<1600;});
+    contactClicks.push(now);
+    if(contactClicks.length>=3){ contactClicks=[];
+      $("devModal").classList.add("on"); }
+    else toast("联系作者 QQ：710013903（连点三下打开开发者文档）"); }
+  ["btnContact","btnContact2","btnContact3"].forEach(function(id){
+    var el=$(id); if(el)el.onclick=hit; }); }
+function bindKeys(){ document.addEventListener("keydown",function(ev){
+    var tag=(ev.target.tagName||"").toLowerCase();
+    if(tag==="input"||tag==="textarea"||tag==="select"){
+      if(ev.key==="Enter"&&ev.target.id==="cmd"){ execCmd(ev.target.value);ev.target.value=""; }
+      return; }
+    if(ev.key===" "){spaceDown=true;ev.preventDefault();return;}
+    if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="z"){ev.preventDefault();
+      if(XH.undo()){refreshLayers();refreshProps();draw();}return;}
+    if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="y"){ev.preventDefault();
+      if(XH.redo()){refreshLayers();refreshProps();draw();}return;}
+    if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="s"){ev.preventDefault();
+      download("晓寒制图工程.json",XH.toProject(),"application/json");toast("工程已保存");return;}
+    if(ev.key==="Delete"||ev.key==="Backspace"){deleteSel();return;}
+    if(ev.key==="Escape"){S.temp=[];offsetTarget=null;previewEnt=null;setTool("select");return;}
+    if(ev.key==="Enter"){finishTool(false);return;}
+    if(ev.key==="F3"){ev.preventDefault();S.snapOn=!S.snapOn;syncStatus();draw();return;}
+    if(ev.key==="F8"){ev.preventDefault();S.ortho=!S.ortho;if(S.ortho)S.polar=false;syncStatus();draw();return;}
+    var map={l:"line",c:"circle",a:"arc",m:"move",o:"offset",t:"text",h:"hatch",v:"select"};
+    var tool=map[ev.key.toLowerCase()];
+    if(tool&&!ev.ctrlKey&&!ev.metaKey)setTool(tool); });
+  document.addEventListener("keyup",function(ev){ if(ev.key===" ")spaceDown=false; }); }
+function init(){ buildRibbon();buildTools();buildStatus();buildAI();
+  buildThemes();buildShare();buildHelp();buildDev();bindFiles();bindContact();bindKeys();
+  document.querySelectorAll("#tabs button").forEach(function(b){
+    b.onclick=function(){openPanel(b.dataset.tab);}; });
+  $("btnCmdGo").onclick=function(){ execCmd($("cmd").value);$("cmd").value=""; };
+  $("btnZoomIn").onclick=function(){ var r=wrap.getBoundingClientRect();
+    zoomAt(r.width/2,r.height/2,1.25); };
+  $("btnZoomOut").onclick=function(){ var r=wrap.getBoundingClientRect();
+    zoomAt(r.width/2,r.height/2,0.8); };
+  $("btnUp").onclick=function(){ var p=document.querySelector(".tabpage.on");
+    if(p)p.scrollBy({top:-220,behavior:"smooth"}); };
+  $("btnDown").onclick=function(){ var p=document.querySelector(".tabpage.on");
+    if(p)p.scrollBy({top:220,behavior:"smooth"}); };
+  $("btnHelp2").onclick=function(){$("helpModal").classList.add("on");};
+  XH.demoDrawing();
+  refreshLayers();refreshProps();setTool("select");
+  resize();fitView();
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(wrap);
+  window.addEventListener("resize",resize);
+  setPrompt("输 L/C/REC 绘图"); }
+init();
+})();
+</script>
+</body>
+</html>
